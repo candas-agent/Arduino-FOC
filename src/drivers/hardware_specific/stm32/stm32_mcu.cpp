@@ -172,6 +172,50 @@ void stm32_resume(STM32DriverParams* params) {
 
 
 
+// Hardware break: when the break input (BKIN) of an advanced timer becomes active, the timer clears MOE
+// and all its outputs go to their idle state (switches off), without any software.
+// Call after driver.init(). The pin must be the BKIN pin of this timer (see the MCU datasheet).
+// The outputs stay off after a break until stm32_rearmBreak() is called.
+bool stm32_enableBreak(TIM_HandleTypeDef* handle, int pin, int polarity) {
+  if (handle == NULL || !IS_TIM_BREAK_INSTANCE(handle->Instance)) {
+    SIMPLEFOC_DEBUG("STM32-DRV: ERR: timer has no break input");
+    return false;
+  }
+  // the pull keeps the input inactive when nothing drives it
+  pinMode(pin, (polarity == LOW) ? INPUT_PULLUP : INPUT_PULLDOWN);
+#if !defined(STM32F1xx)
+  // on F1 the timer reads BKIN from the GPIO input; other families route it through an alternate function
+  SIMPLEFOC_DEBUG("STM32-DRV: WARN: break pin must be set to its timer alternate function");
+#endif
+  uint32_t bdtr = handle->Instance->BDTR;
+  bdtr |= TIM_BDTR_BKE;                                   // break enabled
+  if (polarity == LOW) bdtr &= ~TIM_BDTR_BKP;             // active low
+  else bdtr |= TIM_BDTR_BKP;                              // active high
+  bdtr &= ~TIM_BDTR_AOE;                                  // no automatic re-enable: rearm by software only
+  handle->Instance->BDTR = bdtr;
+  // the input may have looked active before the pin was configured: start from a clean state
+  return stm32_rearmBreak(handle);
+}
+
+
+
+// true if a break happened since the last rearm
+bool stm32_isBroken(TIM_HandleTypeDef* handle) {
+  return (handle->Instance->SR & TIM_SR_BIF) != 0;
+}
+
+
+
+// Turn the outputs on again after a break. Fix the cause first!
+// Returns false if the break input is still active (the outputs stay off).
+bool stm32_rearmBreak(TIM_HandleTypeDef* handle) {
+  handle->Instance->SR = ~TIM_SR_BIF;  // clear the break flag (write 0 clears, 1 has no effect)
+  __HAL_TIM_MOE_ENABLE(handle);        // the timer refuses MOE=1 while the break input is active
+  return (handle->Instance->BDTR & TIM_BDTR_MOE) != 0;
+}
+
+
+
 // init pin pwm
 TIM_HandleTypeDef* stm32_initPinPWM(uint32_t PWM_freq, PinMap* timer, uint32_t mode = TIM_OCMODE_PWM1, uint32_t polarity = TIM_OCPOLARITY_HIGH, uint32_t Npolarity = TIM_OCNPOLARITY_HIGH) {
   // sanity check

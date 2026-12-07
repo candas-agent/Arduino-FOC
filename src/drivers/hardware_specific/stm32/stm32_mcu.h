@@ -68,6 +68,12 @@ bool stm32_reserveTimer(TIM_TypeDef* timer);
 void stm32_pause(STM32DriverParams* params);
 void stm32_resume(STM32DriverParams* params);
 
+// hardware break (advanced timers), e.g. on the first timer of a driver:
+//   stm32_enableBreak(((STM32DriverParams*)driver.params)->timers_handle[0], PB12, LOW);
+bool stm32_enableBreak(TIM_HandleTypeDef* handle, int pin, int polarity);
+bool stm32_isBroken(TIM_HandleTypeDef* handle);
+bool stm32_rearmBreak(TIM_HandleTypeDef* handle);
+
 // // timer synchornisation functions
 // void _stopTimers(TIM_HandleTypeDef **timers_to_stop, int timer_num=6);
 // void _startTimers(TIM_HandleTypeDef **timers_to_start, int timer_num=6);
