@@ -181,11 +181,12 @@ bool stm32_enableBreak(TIM_HandleTypeDef* handle, int pin, int polarity) {
     SIMPLEFOC_DEBUG("STM32-DRV: ERR: timer has no break input");
     return false;
   }
-  // the pull keeps the input inactive when nothing drives it
+#if defined(STM32F1xx)
+  // on F1 the timer reads BKIN from the GPIO input; the pull keeps it inactive when nothing drives it
   pinMode(pin, (polarity == LOW) ? INPUT_PULLUP : INPUT_PULLDOWN);
-#if !defined(STM32F1xx)
-  // on F1 the timer reads BKIN from the GPIO input; other families route it through an alternate function
-  SIMPLEFOC_DEBUG("STM32-DRV: WARN: break pin must be set to its timer alternate function");
+#else
+  // other families route BKIN through an alternate function: the pin is left as the user set it
+  SIMPLEFOC_DEBUG("STM32-DRV: WARN: set the break pin to its timer alternate function yourself");
 #endif
   uint32_t bdtr = handle->Instance->BDTR;
   bdtr |= TIM_BDTR_BKE;                                   // break enabled
@@ -193,6 +194,7 @@ bool stm32_enableBreak(TIM_HandleTypeDef* handle, int pin, int polarity) {
   else bdtr |= TIM_BDTR_BKP;                              // active high
   bdtr &= ~TIM_BDTR_AOE;                                  // no automatic re-enable: rearm by software only
   handle->Instance->BDTR = bdtr;
+  delayMicroseconds(1);  // a write to BKE / BKP takes 1 APB clock cycle to become effective (RM0008)
   // the input may have looked active before the pin was configured: start from a clean state
   return stm32_rearmBreak(handle);
 }
@@ -201,6 +203,7 @@ bool stm32_enableBreak(TIM_HandleTypeDef* handle, int pin, int polarity) {
 
 // true if a break happened since the last rearm
 bool stm32_isBroken(TIM_HandleTypeDef* handle) {
+  if (handle == NULL || !IS_TIM_BREAK_INSTANCE(handle->Instance)) return false;
   return (handle->Instance->SR & TIM_SR_BIF) != 0;
 }
 
@@ -209,6 +212,7 @@ bool stm32_isBroken(TIM_HandleTypeDef* handle) {
 // Turn the outputs on again after a break. Fix the cause first!
 // Returns false if the break input is still active (the outputs stay off).
 bool stm32_rearmBreak(TIM_HandleTypeDef* handle) {
+  if (handle == NULL || !IS_TIM_BREAK_INSTANCE(handle->Instance)) return false;
   handle->Instance->SR = ~TIM_SR_BIF;  // clear the break flag (write 0 clears, 1 has no effect)
   __HAL_TIM_MOE_ENABLE(handle);        // the timer refuses MOE=1 while the break input is active
   return (handle->Instance->BDTR & TIM_BDTR_MOE) != 0;
