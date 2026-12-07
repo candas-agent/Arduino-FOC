@@ -215,6 +215,7 @@ bool stm32_rearmBreak(TIM_HandleTypeDef* handle) {
   if (handle == NULL || !IS_TIM_BREAK_INSTANCE(handle->Instance)) return false;
   handle->Instance->SR = ~TIM_SR_BIF;  // clear the break flag (write 0 clears, 1 has no effect)
   __HAL_TIM_MOE_ENABLE(handle);        // the timer refuses MOE=1 while the break input is active
+  delayMicroseconds(1);                // read back too early, MOE still reads 0 (measured on STM32F103)
   return (handle->Instance->BDTR & TIM_BDTR_MOE) != 0;
 }
 
