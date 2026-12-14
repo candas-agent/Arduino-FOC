@@ -242,16 +242,29 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
         if (deadtime_compensation > 0 && motor_status == FOCMotorStatus::motor_ready) {
           // in voltage mode the dq "current" is the dq voltage, the resistance is folded into the gain
           float r = (torque_controller == TorqueControlType::voltage && _isset(phase_resistance) && phase_resistance > 0) ? phase_resistance : 1.0f;
-          float th = deadtime_comp_threshold > 0 ? deadtime_comp_threshold : 1e-3f;
+          float th = deadtime_comp_threshold > 0 ? deadtime_comp_threshold : 1e-3f;  // < 0: physical shape (experiment)
           float gain = deadtime_compensation / (th * r);
           // inverse Park + Clarke, Ic from Kirchhoff
           float Ia = _ca * deadtime_comp_current.d - _sa * deadtime_comp_current.q;
           float Ibeta = _sa * deadtime_comp_current.d + _ca * deadtime_comp_current.q;
           float Ib = -0.5f * Ia + _SQRT3_2 * Ibeta;
           float Ic = -Ia - Ib;
+          if (deadtime_comp_threshold < 0) {
+            // EXPERIMENT (virtual bench): physical commutation-loss shape, knee i0 = -threshold:
+            // D |i| / (2 i0) below i0, D (1 - i0 / (2 |i|)) above
+            const float k = -deadtime_comp_threshold * r, D = deadtime_compensation;
+            float I3[3] = {Ia, Ib, Ic}, U3[3];
+            for (int x = 0; x < 3; x++) {
+              const float a = fabsf(I3[x]);
+              const float v = a > k ? D * (1.0f - k / (2.0f * a)) : D * a / (2.0f * k);
+              U3[x] = I3[x] >= 0 ? v : -v;
+            }
+            Ua += U3[0]; Ub += U3[1]; Uc += U3[2];
+          } else {
           Ua += _constrain(Ia * gain, -deadtime_compensation, deadtime_compensation);
           Ub += _constrain(Ib * gain, -deadtime_compensation, deadtime_compensation);
           Uc += _constrain(Ic * gain, -deadtime_compensation, deadtime_compensation);
+          }
         }
 
         // centering the voltages around either
