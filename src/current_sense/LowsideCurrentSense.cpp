@@ -70,6 +70,9 @@ void LowsideCurrentSense::calibrateOffsets(){
     offset_ia = 0;
     offset_ib = 0;
     offset_ic = 0;
+    // wait for the first ADC conversions: the ADC has just been started and synced to the PWM timer,
+    // reading before its first conversion returns 0 V and biases the offsets (one LSB with 2000 reads)
+    _delay(10);
     // read the adc voltage 1000 times ( arbitrary number )
     for (int i = 0; i < calibration_rounds; i++) {
         _startADC3PinConversionLowSide();
