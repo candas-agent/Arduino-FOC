@@ -72,11 +72,13 @@ void LowsideCurrentSense::calibrateOffsets(){
     offset_ic = 0;
     // read the adc voltage 1000 times ( arbitrary number )
     for (int i = 0; i < calibration_rounds; i++) {
+        // wait first: the ADC has just been started and synced to the PWM timer, its first
+        // conversion may not be done yet (the read would then return 0 V and bias the offset)
+        _delay(1);
         _startADC3PinConversionLowSide();
         if(_isset(pinA)) offset_ia += (_readADCVoltageLowSide(pinA, params));
         if(_isset(pinB)) offset_ib += (_readADCVoltageLowSide(pinB, params));
         if(_isset(pinC)) offset_ic += (_readADCVoltageLowSide(pinC, params));
-        _delay(1);
     }
     // calculate the mean offsets
     if(_isset(pinA)) offset_ia = offset_ia / calibration_rounds;
