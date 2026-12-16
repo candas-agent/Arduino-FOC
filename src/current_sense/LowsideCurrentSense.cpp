@@ -63,6 +63,10 @@ int LowsideCurrentSense::init(){
     return 1;
 }
 // Function finding zero offsets of the ADC
+#ifdef SIMPLEFOC_CALIBRATION_HOOK
+// diagnostic hook (test bench only): every raw reading [V] of the offset calibration, defined by the application
+void simplefoc_calibration_sample(int i, float va, float vb, float vc);
+#endif
 void LowsideCurrentSense::calibrateOffsets(){    
     const int calibration_rounds = 2000;
 
@@ -75,9 +79,13 @@ void LowsideCurrentSense::calibrateOffsets(){
     // read the adc voltage 1000 times ( arbitrary number )
     for (int i = 0; i < calibration_rounds; i++) {
         _startADC3PinConversionLowSide();
-        if(_isset(pinA)) offset_ia += (_readADCVoltageLowSide(pinA, params));
-        if(_isset(pinB)) offset_ib += (_readADCVoltageLowSide(pinB, params));
-        if(_isset(pinC)) offset_ic += (_readADCVoltageLowSide(pinC, params));
+        float va = 0, vb = 0, vc = 0;
+        if(_isset(pinA)) offset_ia += (va = _readADCVoltageLowSide(pinA, params));
+        if(_isset(pinB)) offset_ib += (vb = _readADCVoltageLowSide(pinB, params));
+        if(_isset(pinC)) offset_ic += (vc = _readADCVoltageLowSide(pinC, params));
+#ifdef SIMPLEFOC_CALIBRATION_HOOK
+        simplefoc_calibration_sample(i, va, vb, vc);
+#endif
         _delay(1);
     }
     // calculate the mean offsets
