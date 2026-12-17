@@ -73,17 +73,20 @@ void LowsideCurrentSense::calibrateOffsets(){
     // wait for the first ADC conversion, before it the readings are 0 (negligible next to the 2 s calibration)
     _delay(10);
     // read the adc voltage 1000 times ( arbitrary number )
+    // sum the differences to the first reading: a float sum of the voltages themselves
+    // would grow to thousands of volts and round every addition the same way
+    float first_a = 0, first_b = 0, first_c = 0;
     for (int i = 0; i < calibration_rounds; i++) {
         _startADC3PinConversionLowSide();
-        if(_isset(pinA)) offset_ia += (_readADCVoltageLowSide(pinA, params));
-        if(_isset(pinB)) offset_ib += (_readADCVoltageLowSide(pinB, params));
-        if(_isset(pinC)) offset_ic += (_readADCVoltageLowSide(pinC, params));
+        if(_isset(pinA)) { float v = _readADCVoltageLowSide(pinA, params); if(i == 0) first_a = v; offset_ia += v - first_a; }
+        if(_isset(pinB)) { float v = _readADCVoltageLowSide(pinB, params); if(i == 0) first_b = v; offset_ib += v - first_b; }
+        if(_isset(pinC)) { float v = _readADCVoltageLowSide(pinC, params); if(i == 0) first_c = v; offset_ic += v - first_c; }
         _delay(1);
     }
     // calculate the mean offsets
-    if(_isset(pinA)) offset_ia = offset_ia / calibration_rounds;
-    if(_isset(pinB)) offset_ib = offset_ib / calibration_rounds;
-    if(_isset(pinC)) offset_ic = offset_ic / calibration_rounds;
+    if(_isset(pinA)) offset_ia = first_a + offset_ia / calibration_rounds;
+    if(_isset(pinB)) offset_ib = first_b + offset_ib / calibration_rounds;
+    if(_isset(pinC)) offset_ic = first_c + offset_ic / calibration_rounds;
 }
 
 // read all three phase currents (if possible 2 or 3)
