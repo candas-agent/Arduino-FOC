@@ -74,7 +74,7 @@ class BLDCMotor: public FOCMotor
      * @returns 0 for success, >0 for failure
      */
     int characteriseMotor(float voltage){
-      return FOCMotor::characteriseMotor(voltage, 1.5f);
+      return FOCMotor::characteriseMotor(voltage, 1.0f);
     }
     
 
