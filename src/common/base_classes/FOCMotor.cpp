@@ -127,7 +127,7 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
     // Ramp and hold the voltage to measure resistance
     // 300 ms of ramping
     current_electric_angle = electricalAngle();
-    for(int i=0; i < 100; i++){
+    for(int i=0; i <= 100; i++){
         setPhaseVoltage(0, voltage/100.0f*((float)i), current_electric_angle);
         _delay(3);
     }
@@ -154,7 +154,7 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
       return 4;
     }
     
-    SIMPLEFOC_MOTOR_DEBUG("Est. R: ", 2.0f * resistance);
+    SIMPLEFOC_MOTOR_DEBUG("Est. R: ", resistance);
     _delay(100);
 
 
@@ -317,7 +317,7 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
     }    
 
     // store the measured values
-    phase_resistance = 2.0f * resistance;
+    phase_resistance = resistance;
     axis_inductance = {Ld, Lq};
     phase_inductance = (Ld + Lq) / 2.0f; // FOR BACKWARDS COMPATIBILITY
     motor_status = old_status;
