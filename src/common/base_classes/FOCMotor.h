@@ -195,6 +195,8 @@ class FOCMotor
      * @returns 0 for success, >0 for failure
      */
     int characteriseMotor(float voltage, float correction_factor);
+    bool characterise_r_only = false; //!< characteriseMotor: measure R only (no inductance step)
+    float characterise_slope_tolerance = 0.05f; //!< characteriseMotor: max |slope 1-2 - slope 2-3| / slope 1-3 for the slope R
 
     /**
      * Auto-tune the current controller PID parameters based on desired bandwidth.

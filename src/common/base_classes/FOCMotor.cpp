@@ -124,29 +124,76 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
     DQCurrent_s zerocurrent = current_sense->getDQCurrents(current_sense->getABCurrents(zerocurrent_raw), current_electric_angle);
 
 
-    // Ramp and hold the voltage to measure resistance
-    // 300 ms of ramping
+    // Ramp the voltage in 100 steps (stops at the current limit). The upper half of the ramp (steps 50..end) is cut in
+    // 3 segments: mean (V, I) of each. If the slopes 1-2 and 2-3 agree, the ramp is above the dead-time knee:
+    // R = slope 1-3 (high confidence), the intercept is the dead-time drop of the board (printed, not stored).
+    // Otherwise (inside the knee) warn and fall back to V / I at the end of the ramp.
     current_electric_angle = electricalAngle();
+    const int n_reads = 4;
+    float seg_v[3] = {0, 0, 0}, seg_i[3] = {0, 0, 0};
+    int seg_n[3] = {0, 0, 0};
+    // every step is read; the segments use the upper half of the part reached (steps i_end/2..i_end)
+    float up_v[101], up_i[101];
+    int i_end = 100;
+    float i_max = 0.0f, v_end = voltage, id_end = 0.0f;
     for(int i=0; i <= 100; i++){
-        setPhaseVoltage(0, voltage/100.0f*((float)i), current_electric_angle);
+        float v = voltage/100.0f*((float)i);
+        setPhaseVoltage(0, v, current_electric_angle);
         _delay(3);
+        float id = 0.0f;
+        for (int k = 0; k < n_reads; k++) {
+          DQCurrent_s c = current_sense->getDQCurrents(current_sense->getABCurrents(current_sense->getPhaseCurrents()), current_electric_angle);
+          id += c.d - zerocurrent.d;
+          if (k < n_reads - 1) delayMicroseconds(250);
+        }
+        id /= n_reads;
+        if (id > i_max) i_max = id;
+        up_v[i] = v; up_i[i] = id;
+        v_end = v; id_end = id; i_end = i;
+        if (_isset(current_limit) && current_limit > 0 && id > current_limit) break;
     }
     _delay(10);
     PhaseCurrent_s r_currents_raw = current_sense->readAverageCurrents();
     DQCurrent_s r_currents = current_sense->getDQCurrents(current_sense->getABCurrents(r_currents_raw), current_electric_angle);
+    if (i_end == 100) id_end = r_currents.d - zerocurrent.d;  // full ramp: averaged reading at the end, as before
 
     // Zero again
     setPhaseVoltage(0, 0, current_electric_angle);
-    
 
-    if (fabsf(r_currents.d - zerocurrent.d) < 0.2f)
+    SIMPLEFOC_MOTOR_DEBUG("R ramp end step: ", (float)i_end);
+    SIMPLEFOC_MOTOR_DEBUG("R ramp max I [mA]: ", 1000.0f * i_max);
+
+    if (fabsf(id_end) < 0.2f)
     {
       SIMPLEFOC_MOTOR_ERROR("Fail. current too low");
       motor_status = old_status;
       return 3;
     }
-    
-    float resistance = voltage / (correction_factor * (r_currents.d - zerocurrent.d));
+
+    float resistance = v_end / (correction_factor * id_end);  // fallback: V / I at the end of the ramp
+    int i0 = i_end / 2, n_up = i_end - i0 + 1;
+    if (n_up >= 6) {
+      for (int k = 0; k < n_up; k++) { int s = k * 3 / n_up; seg_v[s] += up_v[i0 + k]; seg_i[s] += up_i[i0 + k]; seg_n[s]++; }
+      for (int s = 0; s < 3; s++) {
+        seg_v[s] /= seg_n[s]; seg_i[s] /= seg_n[s];
+        SIMPLEFOC_MOTOR_DEBUG("R point V [mV]: ", 1000.0f * seg_v[s]);
+        SIMPLEFOC_MOTOR_DEBUG("R point I [mA]: ", 1000.0f * seg_i[s]);
+      }
+      float s12 = (seg_v[1] - seg_v[0]) / (seg_i[1] - seg_i[0]);
+      float s23 = (seg_v[2] - seg_v[1]) / (seg_i[2] - seg_i[1]);
+      float s13 = (seg_v[2] - seg_v[0]) / (seg_i[2] - seg_i[0]);
+      SIMPLEFOC_MOTOR_DEBUG("R slope 1-2 [mOhm]: ", 1000.0f * s12);
+      SIMPLEFOC_MOTOR_DEBUG("R slope 2-3 [mOhm]: ", 1000.0f * s23);
+      SIMPLEFOC_MOTOR_DEBUG("R slope 1-3 [mOhm]: ", 1000.0f * s13);
+      SIMPLEFOC_MOTOR_DEBUG("R V/I [mOhm]: ", 1000.0f * v_end / id_end);
+      SIMPLEFOC_MOTOR_DEBUG("R intercept [mV]: ", 1000.0f * (seg_v[0] - s13 * seg_i[0]));
+      if (s13 > 0 && fabsf(s12 - s23) <= characterise_slope_tolerance * s13) {
+        resistance = s13 / correction_factor;
+        SIMPLEFOC_MOTOR_DEBUG("R from slope, high confidence. Dead-time drop [mV]: ", 1000.0f * (seg_v[0] - s13 * seg_i[0]));
+      } else {
+        SIMPLEFOC_MOTOR_WARN("R low confidence (below the dead-time knee?), V/I used. Raise the voltage.");
+      }
+    }
     if (resistance <= 0.0f)
     {
       SIMPLEFOC_MOTOR_ERROR("Fail. Est. R<= 0");
@@ -155,6 +202,11 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
     }
     
     SIMPLEFOC_MOTOR_DEBUG("Est. R: ", resistance);
+    if (characterise_r_only) {  // resistance only (no inductance step)
+      phase_resistance = resistance;
+      motor_status = old_status;
+      return 0;
+    }
     _delay(100);
 
 
