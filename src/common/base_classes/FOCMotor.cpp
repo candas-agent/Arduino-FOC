@@ -137,7 +137,8 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
     int i_end = 100;
     float i_max = 0.0f, v_end = voltage, id_end = 0.0f;
     for(int i=0; i <= 100; i++){
-        float v = voltage/100.0f*((float)i);
+        float v0 = _constrain(characterise_ramp_start, 0.0f, voltage);
+        float v = v0 + (voltage - v0)/100.0f*((float)i);
         setPhaseVoltage(0, v, current_electric_angle);
         _delay(3);
         float id = 0.0f;
@@ -187,7 +188,9 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
       SIMPLEFOC_MOTOR_DEBUG("R slope 1-3 [mOhm]: ", 1000.0f * s13);
       SIMPLEFOC_MOTOR_DEBUG("R V/I [mOhm]: ", 1000.0f * v_end / id_end);
       SIMPLEFOC_MOTOR_DEBUG("R intercept [mV]: ", 1000.0f * (seg_v[0] - s13 * seg_i[0]));
-      if (s13 > 0 && fabsf(s12 - s23) <= characterise_slope_tolerance * s13) {
+      float rel = (seg_v[0] - s13 * seg_i[0]) / seg_v[0];  // intercept / V1: how much steeper the bottom of the ramp is
+      SIMPLEFOC_MOTOR_DEBUG("R intercept / V1 [%]: ", 100.0f * rel);
+      if (s13 > 0 && fabsf(s12 - s23) <= characterise_slope_tolerance * s13 && rel >= characterise_min_intercept_ratio) {
         resistance = s13 / correction_factor;
         SIMPLEFOC_MOTOR_DEBUG("R from slope, high confidence. Dead-time drop [mV]: ", 1000.0f * (seg_v[0] - s13 * seg_i[0]));
       } else {

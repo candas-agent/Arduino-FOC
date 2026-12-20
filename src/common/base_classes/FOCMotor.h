@@ -196,6 +196,8 @@ class FOCMotor
      */
     int characteriseMotor(float voltage, float correction_factor);
     bool characterise_r_only = false; //!< characteriseMotor: measure R only (no inductance step)
+    float characterise_ramp_start = 0.0f; //!< characteriseMotor: R ramp start voltage (e.g. the programmed dead-time drop)
+    float characterise_min_intercept_ratio = -1e9f; //!< characteriseMotor: min intercept / V1 for the slope R (0.3 suggested)
     float characterise_slope_tolerance = 0.05f; //!< characteriseMotor: max |slope 1-2 - slope 2-3| / slope 1-3 for the slope R
 
     /**
