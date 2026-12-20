@@ -172,7 +172,16 @@ int FOCMotor::characteriseMotor(float voltage, float correction_factor=1.0f){
     }
 
     float resistance = v_end / (correction_factor * id_end);  // fallback: V / I at the end of the ramp
-    int i0 = i_end / 2, n_up = i_end - i0 + 1;
+    // measurement window: from characterise_measure_from [V] (e.g. the programmed dead-time drop) if set, else the
+    // upper half of the part of the ramp reached
+    int i0 = i_end / 2;
+    if (characterise_measure_from > 0.0f) {
+      float v0r = _constrain(characterise_ramp_start, 0.0f, voltage);
+      i0 = (int)ceilf((characterise_measure_from - v0r) / (voltage - v0r) * 100.0f);
+      if (i0 < 0) i0 = 0;
+    }
+    int n_up = i_end - i0 + 1;
+    SIMPLEFOC_MOTOR_DEBUG("R window first step: ", (float)i0);
     if (n_up >= 6) {
       for (int k = 0; k < n_up; k++) { int s = k * 3 / n_up; seg_v[s] += up_v[i0 + k]; seg_i[s] += up_i[i0 + k]; seg_n[s]++; }
       for (int s = 0; s < 3; s++) {
