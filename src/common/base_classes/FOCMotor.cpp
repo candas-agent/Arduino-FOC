@@ -605,7 +605,8 @@ void FOCMotor::loopFOC() {
   if(!enabled) return;
 
   // if open-loop do nothing
-  if( controller==MotionControlType::angle_openloop || controller==MotionControlType::velocity_openloop ) 
+  bool openloop = controller==MotionControlType::angle_openloop || controller==MotionControlType::velocity_openloop;
+  if( openloop ) 
     // calculate the open loop electirical angle
     electrical_angle = _electricalAngle((shaft_angle), pole_pairs);
   else
@@ -624,7 +625,8 @@ void FOCMotor::loopFOC() {
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit)  + feed_forward_current.q; // desired current is the setpoint
       // calculate the back-emf voltage if KV_rating available U_bemf = vel*(1/KV)
-      if (_isset(KV_rating)) voltage_bemf = estimateBEMF(shaft_velocity);
+      // (open loop: the current is set positive in both directions, so the back-emf magnitude adds to it)
+      if (_isset(KV_rating)) voltage_bemf = estimateBEMF(openloop ? fabs(shaft_velocity) : shaft_velocity);
       // filter the value values
       current.q = LPF_current_q(current_sp);
       // calculate the phase voltage
