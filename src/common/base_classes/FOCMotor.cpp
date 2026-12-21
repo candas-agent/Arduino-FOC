@@ -794,7 +794,12 @@ int  FOCMotor::initFOC() {
   // sensor and motor alignment - can be skipped
   // by setting motor.sensor_direction and motor.zero_electric_angle
   if(sensor){
+    // the trapezoid modulations cannot point the field at phase A: align the sensor with SinePWM
+    FOCModulationType modulation = foc_modulation;
+    if(modulation == FOCModulationType::Trapezoid_120 || modulation == FOCModulationType::Trapezoid_150)
+      foc_modulation = FOCModulationType::SinePWM;
     exit_flag *= alignSensor();
+    foc_modulation = modulation;
     // added the shaft_angle update
     sensor->update();
     shaft_angle = shaftAngle();
