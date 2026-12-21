@@ -620,7 +620,7 @@ void FOCMotor::loopFOC() {
       voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::estimated_current:
-      if(! _isset(phase_resistance)) return; 
+      if(! _isset(phase_resistance)) { voltage.q = 0; voltage.d = 0; break; } // no resistance: 0 V instead of the last PWM
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit)  + feed_forward_current.q; // desired current is the setpoint
       // calculate the back-emf voltage if KV_rating available U_bemf = vel*(1/KV)
@@ -636,7 +636,7 @@ void FOCMotor::loopFOC() {
       else voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::dc_current:
-      if(!current_sense) return;
+      if(!current_sense) { voltage.q = 0; voltage.d = 0; break; } // no current sense: 0 V instead of the last PWM
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read overall current magnitude
@@ -650,7 +650,7 @@ void FOCMotor::loopFOC() {
       else voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::foc_current:
-      if(!current_sense) return;
+      if(!current_sense) { voltage.q = 0; voltage.d = 0; break; } // no current sense: 0 V instead of the last PWM
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read dq currents
