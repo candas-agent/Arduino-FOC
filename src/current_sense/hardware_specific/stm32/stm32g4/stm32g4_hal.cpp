@@ -149,7 +149,10 @@ int _adc_init(Stm32CurrentSenseParams* cs_params, const STM32DriverParams* drive
       sConfigInjected.InjectedNbrOfConversion++;
     }
   }
-  sConfigInjected.InjectedSamplingTime = ADC_SAMPLETIME_2CYCLES_5;
+#ifndef SIMPLEFOC_STM32G4_INJ_SAMPLETIME
+#define SIMPLEFOC_STM32G4_INJ_SAMPLETIME ADC_SAMPLETIME_2CYCLES_5
+#endif
+  sConfigInjected.InjectedSamplingTime = SIMPLEFOC_STM32G4_INJ_SAMPLETIME;
   sConfigInjected.ExternalTrigInjecConvEdge = ADC_EXTERNALTRIGINJECCONV_EDGE_RISING;  
   sConfigInjected.AutoInjectedConv = DISABLE;
   sConfigInjected.InjectedSingleDiff = ADC_SINGLE_ENDED;
