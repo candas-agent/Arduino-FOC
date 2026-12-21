@@ -162,6 +162,7 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
       // see https://www.youtube.com/watch?v=InzXA7mWBWE Slide 5
       // determine the sector
       sector = 6 * (_normalizeAngle(angle_el + _PI_6 ) / _2PI); // adding PI/6 to align with other modes
+      if (sector < 0 || sector > 5) sector = 0; // NaN angle, or an angle just below 0 rounded up to 2PI
       // centering the voltages around either
       // modulation_centered == true > driver.voltage_limit/2
       // modulation_centered == false > or Adaptable centering, all phases drawn to 0 when Uq=0
@@ -190,6 +191,7 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
       // see https://www.youtube.com/watch?v=InzXA7mWBWE Slide 8
       // determine the sector
       sector = 12 * (_normalizeAngle(angle_el + _PI_6 ) / _2PI); // adding PI/6 to align with other modes
+      if (sector < 0 || sector > 11) sector = 0; // NaN angle, or an angle just below 0 rounded up to 2PI
       // centering the voltages around either
       // modulation_centered == true > driver.voltage_limit/2
       // modulation_centered == false > or Adaptable centering, all phases drawn to 0 when Uq=0
