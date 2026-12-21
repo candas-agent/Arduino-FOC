@@ -648,9 +648,9 @@ void FOCMotor::loopFOC() {
     case TorqueControlType::dc_current:
       if(!current_sense) { voltage.q = 0; voltage.d = 0; break; } // no current sense: 0 V instead of the last PWM
       // constrain current setpoint
-      current_ref = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
-      // read overall current magnitude
-      current.q = current_sense->getDCCurrent(electrical_angle);
+      current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
+      // read the q current (the signed magnitude jumps by 2|id| each time iq changes sign)
+      current.q = current_sense->getFOCCurrents(electrical_angle).q;
       // filter the value values
       current.q = LPF_current_q(current.q);
       // calculate the phase voltage
