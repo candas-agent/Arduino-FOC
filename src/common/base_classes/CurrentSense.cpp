@@ -62,7 +62,8 @@ ABCurrent_s CurrentSense::getABCurrents(PhaseCurrent_s current){
     CurrentPhases used = phases;
     if(used == CurrentPhases::Auto){
         // the measured phases are not known, look for the one that reads 0
-        if(!current.c) used = CurrentPhases::PhasesAB;
+        // (hybrid stepper: c is not needed when a and b are measured, so a and b are the ones to test)
+        if(!current.c && driver_type != DriverType::Hybrid) used = CurrentPhases::PhasesAB;
         else if(!current.a) used = CurrentPhases::PhasesBC;
         else if(!current.b) used = CurrentPhases::PhasesAC;
         else used = CurrentPhases::PhasesABC;
