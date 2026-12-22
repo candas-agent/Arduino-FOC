@@ -12,10 +12,10 @@
  */
 enum class CurrentPhases : uint8_t {
     Auto = 0, //!< not known: a current that is exactly 0 is taken for a phase that is not measured
-    ABC,      //!< all three
-    AB,
-    AC,
-    BC
+    PhasesABC, //!< all three
+    PhasesAB,
+    PhasesAC, // not AC: it is a macro on SAMD
+    PhasesBC
 };
 
 /**

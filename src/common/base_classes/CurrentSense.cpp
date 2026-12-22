@@ -62,23 +62,23 @@ ABCurrent_s CurrentSense::getABCurrents(PhaseCurrent_s current){
     CurrentPhases used = phases;
     if(used == CurrentPhases::Auto){
         // the measured phases are not known, look for the one that reads 0
-        if(!current.c) used = CurrentPhases::AB;
-        else if(!current.a) used = CurrentPhases::BC;
-        else if(!current.b) used = CurrentPhases::AC;
-        else used = CurrentPhases::ABC;
+        if(!current.c) used = CurrentPhases::PhasesAB;
+        else if(!current.a) used = CurrentPhases::PhasesBC;
+        else if(!current.b) used = CurrentPhases::PhasesAC;
+        else used = CurrentPhases::PhasesABC;
     }
 
     // calculate the current that is not used with ia + ib + ic = 0
     float a = current.a;
     float b = current.b;
     switch(used){
-        case CurrentPhases::BC:
+        case CurrentPhases::PhasesBC:
             a = -current.c - current.b;
             break;
-        case CurrentPhases::AC:
+        case CurrentPhases::PhasesAC:
             b = -current.a - current.c;
             break;
-        case CurrentPhases::ABC:
+        case CurrentPhases::PhasesABC:
             if (driver_type != DriverType::Hybrid){
                 // signal filtering using identity a + b + c = 0. Assumes measurement error is normally distributed.
                 float mid = (1.f/3) * (current.a + current.b + current.c);
@@ -99,9 +99,9 @@ ABCurrent_s CurrentSense::getABCurrents(PhaseCurrent_s current){
 
 // function finding which phases are measured, from the pins that are set
 CurrentPhases CurrentSense::measuredPhases(int pinA, int pinB, int pinC){
-    if(_isset(pinA) && _isset(pinB)) return _isset(pinC) ? CurrentPhases::ABC : CurrentPhases::AB;
-    if(_isset(pinA) && _isset(pinC)) return CurrentPhases::AC;
-    if(_isset(pinB) && _isset(pinC)) return CurrentPhases::BC;
+    if(_isset(pinA) && _isset(pinB)) return _isset(pinC) ? CurrentPhases::PhasesABC : CurrentPhases::PhasesAB;
+    if(_isset(pinA) && _isset(pinC)) return CurrentPhases::PhasesAC;
+    if(_isset(pinB) && _isset(pinC)) return CurrentPhases::PhasesBC;
     return CurrentPhases::Auto;
 }
 
