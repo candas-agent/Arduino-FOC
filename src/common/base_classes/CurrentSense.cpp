@@ -60,7 +60,7 @@ ABCurrent_s CurrentSense::getABCurrents(PhaseCurrent_s current){
     }
 
     CurrentPhases used = phases;
-    if(used == CurrentPhases::Auto){
+    if(used == CurrentPhases::Unknown){
         // the measured phases are not known, look for the one that reads 0
         // (hybrid stepper: c is not needed when a and b are measured, so a and b are the ones to test)
         if(!current.c && driver_type != DriverType::Hybrid) used = CurrentPhases::PhasesAB;
@@ -103,7 +103,7 @@ CurrentPhases CurrentSense::measuredPhases(int pinA, int pinB, int pinC){
     if(_isset(pinA) && _isset(pinB)) return _isset(pinC) ? CurrentPhases::PhasesABC : CurrentPhases::PhasesAB;
     if(_isset(pinA) && _isset(pinC)) return CurrentPhases::PhasesAC;
     if(_isset(pinB) && _isset(pinC)) return CurrentPhases::PhasesBC;
-    return CurrentPhases::Auto;
+    return CurrentPhases::Unknown;
 }
 
 // function used with the foc algorithm
@@ -172,7 +172,7 @@ int CurrentSense::driverAlign(float voltage, bool modulation_centered){
             return 0; 
     }
     // the alignment may have switched the pins
-    if(phases != CurrentPhases::Auto) phases = measuredPhases(pinA, pinB, pinC);
+    if(phases != CurrentPhases::Unknown) phases = measuredPhases(pinA, pinB, pinC);
     return exit_flag;
 }
 
