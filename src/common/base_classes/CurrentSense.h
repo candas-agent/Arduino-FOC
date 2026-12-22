@@ -8,6 +8,17 @@
 #include "BLDCDriver.h"
 
 /**
+ *  Phase currents used by the Clarke transform, the missing one is calculated with a + b + c = 0
+ */
+enum class CurrentPhases : uint8_t {
+    Auto = 0, //!< not known: a current that is exactly 0 is taken for a phase that is not measured
+    ABC,      //!< all three
+    AB,
+    AC,
+    BC
+};
+
+/**
  *  Current sensing abstract class defintion
  * Each current sensing implementation needs to extend this interface
  */
@@ -35,6 +46,9 @@ class CurrentSense{
     bool initialized = false; // true if current sense was successfully initialized   
     void* params = 0; //!< pointer to hardware specific parameters of current sensing
     DriverType driver_type = DriverType::UnknownDriver; //!< driver type (BLDC or Stepper)
+    // set from the pins by init() and driverAlign(), a class without pins can set it itself
+    // it can be changed at any time to a subset of the measured phases
+    volatile CurrentPhases phases = CurrentPhases::Auto; //!< phases used by getABCurrents()
     
     
     // ADC measurement gain for each phase
@@ -139,6 +153,13 @@ class CurrentSense{
      * Function used to align the current sense with the Hybrid motor driver
      */
     int alignHybridDriver(float align_voltage, BLDCDriver* driver, bool modulation_centered);
+
+    /**
+     * Function finding which phases are measured, from the pins that are set
+     * 
+     * @returns the measured phases, CurrentPhases::Auto if less than two pins are set
+    */
+    static CurrentPhases measuredPhases(int pinA, int pinB, int pinC);
 
     /**
      * Function used to read the average current values over N samples
