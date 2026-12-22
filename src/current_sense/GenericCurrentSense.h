@@ -14,6 +14,8 @@ class GenericCurrentSense: public CurrentSense{
   public:
     /**
       GenericCurrentSense class constructor
+      With two measured phases, set the variable phases: a measured current that is exactly 0 is otherwise taken 
+      for the phase that is not measured
     */
     GenericCurrentSense(PhaseCurrent_s (*readCallback)() = nullptr, void (*initCallback)() = nullptr);
 
