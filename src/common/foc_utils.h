@@ -5,7 +5,7 @@
 
 template<typename T>
 constexpr inline int _sign(T val) {
-  return __builtin_signbit(val);
+  return (val > 0) - (val < 0);
 }
 
 #ifndef __AVR__
