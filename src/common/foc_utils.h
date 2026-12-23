@@ -24,19 +24,10 @@ constexpr inline typename std::enable_if<std::is_same<T, double>::value, long>::
 }
 #endif
 
-// Use enable_if to select the fastest implementation according to the amt type.
-// Using __builtin_fXf is measurably faster than using the ternary approach.
+// One evaluation of each argument. Not __builtin_fmaxf / fminf: without -ffast-math these are calls to the C library.
 template<typename T, typename L, typename H>
-constexpr inline typename std::enable_if<std::is_integral<T>::value, T>::type _constrain(T amt, L low, H high) {
+constexpr inline T _constrain(T amt, L low, H high) {
   return (amt < low) ? low : (amt > high) ? high : amt;
-}
-template<typename T, typename L, typename H>
-constexpr inline typename std::enable_if<std::is_same<T, float>::value, T>::type _constrain(T amt, L low, H high) {
-  return __builtin_fmaxf(low, __builtin_fminf(high, amt));
-}
-template<typename T, typename L, typename H>
-constexpr inline typename std::enable_if<std::is_same<T, double>::value, T>::type _constrain(T amt, L low, H high) {
-  return __builtin_fmax(low, __builtin_fmin(high, amt));
 }
 #else  // __AVR__
 // AVR compiler lacks type_traits, so we are forced to use the slower non-type inferenced
