@@ -67,4 +67,5 @@ void PIDController::reset(){
     integral_prev = 0.0f;
     output_prev = 0.0f;
     error_prev = 0.0f;
+    timestamp_prev = _micros(); // do not count the time before the reset
 }
