@@ -614,6 +614,8 @@ void FOCMotor::loopFOC() {
     // which is in range 0-2PI
     electrical_angle = electricalAngle();
 
+  // current setpoint with the feed forward, kept out of current_sp: loopFOC() can run several times for one move()
+  float current_ref;
   switch (torque_controller) {
     case TorqueControlType::voltage:
       voltage.q = _constrain(current_sp, -voltage_limit, voltage_limit) + feed_forward_voltage.q;
@@ -622,47 +624,47 @@ void FOCMotor::loopFOC() {
     case TorqueControlType::estimated_current:
       if(! _isset(phase_resistance)) return; 
       // constrain current setpoint
-      current_sp = _constrain(current_sp, -current_limit, current_limit)  + feed_forward_current.q; // desired current is the setpoint
+      current_ref = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // calculate the back-emf voltage if KV_rating available U_bemf = vel*(1/KV)
       if (_isset(KV_rating)) voltage_bemf = estimateBEMF(shaft_velocity);
       // filter the value values
-      current.q = LPF_current_q(current_sp);
+      current.q = LPF_current_q(current_ref);
       // calculate the phase voltage
       voltage.q = current.q * phase_resistance + voltage_bemf;
       // constrain voltage within limits
       voltage.q = _constrain(voltage.q, -voltage_limit, voltage_limit) + feed_forward_voltage.q;
       // d voltage  - lag compensation 
-      if(_isset(axis_inductance.q)) voltage.d = _constrain( -current_sp*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit) + feed_forward_voltage.d;
+      if(_isset(axis_inductance.q)) voltage.d = _constrain( -current_ref*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit) + feed_forward_voltage.d;
       else voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::dc_current:
       if(!current_sense) return;
       // constrain current setpoint
-      current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
+      current_ref = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read overall current magnitude
       current.q = current_sense->getDCCurrent(electrical_angle);
       // filter the value values
       current.q = LPF_current_q(current.q);
       // calculate the phase voltage
-      voltage.q = PID_current_q(current_sp - current.q) + feed_forward_voltage.q;
+      voltage.q = PID_current_q(current_ref - current.q) + feed_forward_voltage.q;
       // d voltage  - lag compensation
-      if(_isset(axis_inductance.q)) voltage.d = _constrain( -current_sp*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit) + feed_forward_voltage.d;
+      if(_isset(axis_inductance.q)) voltage.d = _constrain( -current_ref*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit) + feed_forward_voltage.d;
       else voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::foc_current:
       if(!current_sense) return;
       // constrain current setpoint
-      current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
+      current_ref = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read dq currents
       current = current_sense->getFOCCurrents(electrical_angle);
       // filter values
       current.q = LPF_current_q(current.q);
       current.d = LPF_current_d(current.d); 
       // calculate the phase voltages
-      voltage.q = PID_current_q(current_sp - current.q);
+      voltage.q = PID_current_q(current_ref - current.q);
       voltage.d = PID_current_d(feed_forward_current.d - current.d);
       // d voltage - lag compensation
-      //if(_isset(axis_inductance.q)) voltage.d = _constrain( voltage.d - current_sp*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit);
+      //if(_isset(axis_inductance.q)) voltage.d = _constrain( voltage.d - current_ref*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit);
       // q voltage - cross coupling compensation - TODO verify
       //if(_isset(axis_inductance.d)) voltage.q = _constrain( voltage.q + current.d*shaft_velocity*pole_pairs*axis_inductance.d, -voltage_limit, voltage_limit);
       // add feed forward
