@@ -674,8 +674,13 @@ void FOCMotor::loopFOC() {
       SIMPLEFOC_MOTOR_ERROR("no torque control selected!");
       break;
   }
+  // the voltage acts later than the angle was read: aim at the angle the rotor will have by then
+  // normalized: _sin() and _cos() need a positive angle
+  float voltage_angle = electrical_angle;
+  if(voltage_delay > 0 && controller != MotionControlType::angle_openloop && controller != MotionControlType::velocity_openloop)
+    voltage_angle = _normalizeAngle(electrical_angle + shaft_velocity * pole_pairs * voltage_delay);
   // set the phase voltage - FOC heart function :)
-  setPhaseVoltage(voltage.q, voltage.d, electrical_angle);
+  setPhaseVoltage(voltage.q, voltage.d, voltage_angle);
 }
 
 // Iterative function running outer loop of the FOC algorithm

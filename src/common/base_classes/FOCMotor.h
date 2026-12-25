@@ -222,6 +222,12 @@ class FOCMotor
 
     DQCurrent_s feed_forward_current = {0.0f, 0.0f};//!< current d and q current measured
     DQVoltage_s feed_forward_voltage = {0.0f, 0.0f};//!< current d and q voltage set to the motor
+    /** 
+     * Time between the reading of the angle and the middle of the period where the voltage is applied [s], 0: ignored.
+     * In closed loop the voltage is set for the angle the rotor will have after this time: it matters at high speed.
+     * Control loop run by the PWM timer: about 1.5 loop periods.
+     */
+    float voltage_delay = 0.0f;
 
     // motor configuration parameters
     float voltage_sensor_align;//!< sensor and motor align voltage parameter
