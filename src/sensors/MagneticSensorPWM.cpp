@@ -43,7 +43,7 @@ MagneticSensorPWM::MagneticSensorPWM(uint8_t _pinPWM, int freqHz, int _total_pwm
     // define if the sensor uses interrupts
     is_interrupt_based = false;
 
-    min_elapsed_time = 1.0f/freqHz; // set the minimum time between two readings
+    min_elapsed_time = 0.9f/freqHz; // set the minimum time between two readings, below the period: the sensor clock is not exact
 
     // define as not set
     last_call_us = _micros();
