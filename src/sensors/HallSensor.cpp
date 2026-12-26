@@ -36,18 +36,15 @@ HallSensor::HallSensor(int _hallA, int _hallB, int _hallC, int _pp){
 //  HallSensor interrupt callback functions
 // A channel
 void HallSensor::handleA() {
-  A_active= digitalRead(pinA);
   updateState();
 }
 // B channel
 void HallSensor::handleB() {
-  B_active = digitalRead(pinB);
   updateState();
 }
 
 // C channel
 void HallSensor::handleC() {
-  C_active = digitalRead(pinC);
   updateState();
 }
 
@@ -55,6 +52,10 @@ void HallSensor::handleC() {
  * Updates the state and sector following an interrupt
  */
 void HallSensor::updateState() {
+  // read the three pins each time: a missed interrupt is then corrected by the next one
+  A_active = digitalRead(pinA);
+  B_active = digitalRead(pinB);
+  C_active = digitalRead(pinC);
   int8_t new_hall_state = C_active + (B_active << 1) + (A_active << 2);
 
   // glitch avoidance #1 - sometimes we get an interrupt but pins haven't changed
@@ -113,9 +114,6 @@ void HallSensor::update() {
   if (use_interrupt){
     noInterrupts();
   }else{
-    A_active = digitalRead(pinA);
-    B_active = digitalRead(pinB);
-    C_active = digitalRead(pinC);
     updateState();
   }
 
