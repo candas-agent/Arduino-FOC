@@ -658,29 +658,22 @@ int CurrentSense::alignHybridDriver(float voltage, BLDCDriver* bldc_driver, bool
     // find the highest magnitude in A
     // and make sure it's around the same as the C current (if the phase C is measured)
 
-    float ca[3] = {fabs(c.a), fabs(c.b), fabs(c.c)};
-    if(c.a && c.c){
-        // if a and mid-phase c measured
-        // verify that they have almost the same magnitude
-        if((fabs(c.a) - fabs(c.c)) > 0.1f){
-            SIMPLEFOC_DEBUG("CS: Err A-C currents not equal!");
-            return 0;
-        }
-    }else if(c.b && c.c){
-        // if a and mid-phase c measured
-        // verify that they have almost the same magnitude
-        if((fabs(c.a) - fabs(c.c)) > 0.1f){
-            SIMPLEFOC_DEBUG("CS: Err B-C currents not equal!");
-            return 0;
-        }else{
-            // if the current are equal 
-            // switch phase A and B 
+    if(c.c){
+        // the current of phase A comes back through the mid-phase C: the sensor that reads it is the one of phase A
+        bool sensor_a_ok = _isset(pinA) ? fabs(c.a) > 0.5f*fabs(c.c) : fabs(c.b) < 0.5f*fabs(c.c);
+        if(!sensor_a_ok){
+            // switch phase A and B
             SIMPLEFOC_DEBUG("CS: Switch A-B");
             _swap(pinA, pinB);
             _swap(offset_ia, offset_ib);
             _swap(gain_a, gain_b);
             _swap(c.a, c.b);
             phases_switched = true; // signal that pins have been switched
+        }
+        // verify that they have almost the same magnitude
+        if(_isset(pinA) && fabs(fabs(c.a) - fabs(c.c)) > 0.1f){
+            SIMPLEFOC_DEBUG("CS: Err A-C currents not equal!");
+            return 0;
         }
     }else if(c.a && c.b){
         // check if one is significantly higher than the other
