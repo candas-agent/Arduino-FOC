@@ -27,6 +27,9 @@ __attribute__((weak))  float _readADCVoltageLowSide(const int pinA, const void* 
   return _readADCVoltageInline(pinA, cs_params);
 }
 
+// start the conversion of the inline currents, only needed on some platforms (ESP32)
+__attribute__((weak)) void _startADC3PinConversionInline(){ }
+
 // Configure low side for generic mcu
 // cannot do much but 
 __attribute__((weak))  void* _configureADCLowSide(const void* driver_params, const int pinA,const int pinB,const int pinC){
