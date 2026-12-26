@@ -390,7 +390,7 @@ void Commander::motor(FOCMotor* motor, char* user_command) {
           break;
         case CMD_DECIMAL:
           printVerbose(F("decimal: "));
-          motor->monitor_decimals = value;
+          if(!GET) motor->monitor_decimals = value;
           println((int)motor->monitor_decimals);
           break;
         case SCMD_SET:
