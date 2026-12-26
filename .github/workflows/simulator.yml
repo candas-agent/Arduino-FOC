@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   simulator:
-    uses: candas-agent/Arduino-FOC-sim/.github/workflows/library-pr.yml@claude/project-thread-mste47
+    uses: candas-agent/Arduino-FOC-sim/.github/workflows/library-pr.yml@dev
 
   # trial only: in the real setup this job is in its own file, started by workflow_run
   comment:
@@ -23,6 +23,6 @@ jobs:
       actions: read
       contents: read
       pull-requests: write
-    uses: candas-agent/Arduino-FOC-sim/.github/workflows/library-pr-comment.yml@claude/project-thread-mste47
+    uses: candas-agent/Arduino-FOC-sim/.github/workflows/library-pr-comment.yml@dev
     with:
       run-id: ${{ github.run_id }}
