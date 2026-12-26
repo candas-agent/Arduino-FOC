@@ -40,6 +40,9 @@ MagneticSensorPWM::MagneticSensorPWM(uint8_t _pinPWM, int freqHz, int _total_pwm
     max_raw_count = lroundf(1000000.0f/freqHz/_total_pwm_clocks*_max_pwm_clocks);
     cpr = max_raw_count - min_raw_count + 1;
 
+    // pulseIn() may have to wait for the end of a pulse already there, then for a whole pulse: up to two periods
+    timeout_us = 2.1f*1000000.0f/freqHz;
+
     // define if the sensor uses interrupts
     is_interrupt_based = false;
 
