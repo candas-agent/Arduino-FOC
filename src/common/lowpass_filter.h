@@ -24,6 +24,12 @@ public:
     ~LowPassFilter() = default;
 
     float operator() (float x);
+    /**
+     * Same as operator()(x), with the present time given by the caller instead of read with _micros()
+     * (e.g. one clock read per control loop for several filters)
+     * @param now_us - present time [us], from _micros()
+     */
+    float operator() (float x, unsigned long now_us);
     float Tf; //!< Low pass filter time constant
     float Ts; //!< Fixed sampling time (optional default NOT_SET)
 

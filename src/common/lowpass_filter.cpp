@@ -11,12 +11,17 @@ LowPassFilter::LowPassFilter(float time_constant, float sampling_time)
 
 float LowPassFilter::operator() (float x)
 {
+    return operator()(x, _micros());
+}
+
+float LowPassFilter::operator() (float x, unsigned long now_us)
+{
     // initalise the elapsed time with the fixed sampling tims Ts
     float dt = Ts; 
     // if Ts is not set, use adaptive sampling time
     // calculate the ellapsed time dt
     if(!_isset(dt)){
-        unsigned long timestamp = _micros();
+        unsigned long timestamp = now_us;
         dt = (timestamp - timestamp_prev)*1e-6f;
 
         if (dt < 0.0f ) dt = 1e-3f;
