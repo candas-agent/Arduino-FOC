@@ -33,6 +33,13 @@ float LowPassFilter::operator() (float x)
 
 float LowPassFilter::operator() (float x, float dt)
 {
+    // first call or long pause: same limits as the time measured by the filter itself
+    if (dt < 0.0f ) dt = 1e-3f;
+    else if(dt > 0.3f) {
+        y_prev = x;
+        return x;
+    }
+
     // calculate the first order filer
     float alpha = Tf/(Tf + dt);
     float y = alpha*y_prev + (1.0f - alpha)*x;
