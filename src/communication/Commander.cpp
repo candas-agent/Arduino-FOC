@@ -134,6 +134,12 @@ parsed_user_command Commander::parse_user_command(char* user_command)
       data_end = min(data_end, i);
       break;
 
+    case 'e':
+    case 'E':
+      // exponent of a number, 1.5e-05: a digit or a dot before, a digit or a sign after
+      if (i > data_start && (isDigit(user_command[i-1]) || user_command[i-1] == '.')
+          && (isDigit(user_command[i+1]) || user_command[i+1] == '-' || user_command[i+1] == '+')) break;
+      // fall through
     default:
       data_start = i+1;
       data_end = len;
