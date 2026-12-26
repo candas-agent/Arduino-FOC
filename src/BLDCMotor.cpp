@@ -224,7 +224,7 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
 
         // Sinusoidal PWM modulation
         // Inverse Park + Clarke transformation
-        _sincos(angle_el, &_sa, &_ca);
+        electricalSinCos(angle_el, &_sa, &_ca);
 
         // Inverse park transform
         Ualpha = _ca * Ud - _sa * Uq;  // -sin(angle) * Uq;

@@ -410,7 +410,20 @@ class FOCMotor
     uint32_t last_loopfoc_time_us = 0; //!< last elapsed time of loopFOC in microseconds
     uint32_t last_move_timestamp_us = 0; //!< timestamp of the last move execution in microseconds
     uint32_t last_move_time_us = 0; //!< last elapsed time of move in microseconds
+
+    /**
+     * Sine and cosine of an electrical angle
+     * They are calculated only if the angle is not the one of the previous call: in loopFOC the transformation of the
+     * currents and setPhaseVoltage use the same angle
+     */
+    void electricalSinCos(float angle_el, float* s, float* c);
+
   private:
+    // last angle given to electricalSinCos, with its sine and cosine
+    float sincos_angle = NAN; //!< NAN: nothing calculated yet (different from every angle)
+    float sincos_s = 0;
+    float sincos_c = 0;
+
     // monitor counting variable
     unsigned int monitor_cnt = 0 ; //!< counting variable
 

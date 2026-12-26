@@ -114,6 +114,14 @@ class CurrentSense{
      * @param current - phase current
      */
     DQCurrent_s getDQCurrents(ABCurrent_s current,float angle_el);
+    /**
+     * Same as getDQCurrents(current, angle_el), with the sine and cosine of the electrical angle already calculated
+     *
+     * @param current - alpha and beta currents
+     * @param st - sine of the electrical angle
+     * @param ct - cosine of the electrical angle
+     */
+    DQCurrent_s getDQCurrents(ABCurrent_s current, float st, float ct);
 
     /**
      * enable the current sense. default implementation does nothing, but you can

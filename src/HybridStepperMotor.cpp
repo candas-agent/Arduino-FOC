@@ -137,7 +137,7 @@ void HybridStepperMotor::setPhaseVoltage(float Uq, float Ud, float angle_el)
   float center;
   float _sa, _ca;
 
-  _sincos(angle_el, &_sa, &_ca);
+  electricalSinCos(angle_el, &_sa, &_ca);
 
   switch (foc_modulation) {
   case FOCModulationType::Trapezoid_120:

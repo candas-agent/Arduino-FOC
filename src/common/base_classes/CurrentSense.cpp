@@ -115,6 +115,10 @@ DQCurrent_s CurrentSense::getDQCurrents(ABCurrent_s current, float angle_el){
     float ct;
     float st;
     _sincos(angle_el, &st, &ct);
+    return getDQCurrents(current, st, ct);
+}
+
+DQCurrent_s CurrentSense::getDQCurrents(ABCurrent_s current, float st, float ct){
     DQCurrent_s return_current;
     return_current.d = current.alpha * ct + current.beta * st;
     return_current.q = current.beta * ct - current.alpha * st;

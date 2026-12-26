@@ -588,6 +588,16 @@ int FOCMotor::tuneCurrentController(float bandwidth) {
 
 
 
+// sine and cosine of the electrical angle, calculated once per angle
+void FOCMotor::electricalSinCos(float angle_el, float* s, float* c) {
+  if (angle_el != sincos_angle) {
+    _sincos(angle_el, &sincos_s, &sincos_c);
+    sincos_angle = angle_el;
+  }
+  *s = sincos_s;
+  *c = sincos_c;
+}
+
 // Iterative function looping FOC algorithm, setting Uq on the Motor
 // The faster it can be run the better
 void FOCMotor::loopFOC() {
@@ -649,12 +659,16 @@ void FOCMotor::loopFOC() {
       if(_isset(axis_inductance.q)) voltage.d = _constrain( -current_sp*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit) + feed_forward_voltage.d;
       else voltage.d = feed_forward_voltage.d;
       break;
-    case TorqueControlType::foc_current:
+    case TorqueControlType::foc_current: {
       if(!current_sense) return;
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read dq currents
-      current = current_sense->getFOCCurrents(electrical_angle);
+      // (same as getFOCCurrents, but the sine and cosine are kept for setPhaseVoltage)
+      ABCurrent_s ab_current = current_sense->getABCurrents(current_sense->getPhaseCurrents());
+      float st, ct;
+      electricalSinCos(electrical_angle, &st, &ct);
+      current = current_sense->getDQCurrents(ab_current, st, ct);
       // filter values
       current.q = LPF_current_q(current.q);
       current.d = LPF_current_d(current.d); 
@@ -669,6 +683,7 @@ void FOCMotor::loopFOC() {
       voltage.q += feed_forward_voltage.q;
       voltage.d += feed_forward_voltage.d;
       break;
+    }
     default:
       // no torque control selected
       SIMPLEFOC_MOTOR_ERROR("no torque control selected!");
