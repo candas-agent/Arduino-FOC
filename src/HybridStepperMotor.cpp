@@ -55,8 +55,10 @@ int HybridStepperMotor::init()
   motor_status = FOCMotorStatus::motor_initializing;
   SIMPLEFOC_MOTOR_DEBUG("Init");
   // sanity check for the voltage limit configuration
-  if (voltage_limit > driver->voltage_limit)
-    voltage_limit = driver->voltage_limit;
+  // the two coils share the leg C: half of the driver limit with SinePWM, 1/sqrt(2) with SpaceVectorPWM
+  float max_voltage = driver->voltage_limit / (foc_modulation == FOCModulationType::SpaceVectorPWM ? _SQRT2 : 2.0f);
+  if (voltage_limit > max_voltage)
+    voltage_limit = max_voltage;
   // constrain voltage for sensor alignment
   if (voltage_sensor_align > voltage_limit)
     voltage_sensor_align = voltage_limit;
