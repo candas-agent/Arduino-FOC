@@ -59,13 +59,23 @@ ABCurrent_s CurrentSense::getABCurrents(PhaseCurrent_s current){
         return return_ABcurrent;
     }
 
+    CurrentPhases used = phases;
+    if(used == CurrentPhases::Unknown){
+        // the measured phases are not known, look for the one that reads 0
+        // (hybrid stepper: c is not needed when a and b are measured, so a and b are the ones to test)
+        if(!current.c && driver_type != DriverType::Hybrid) used = CurrentPhases::PhasesAB;
+        else if(!current.a) used = CurrentPhases::PhasesBC;
+        else if(!current.b) used = CurrentPhases::PhasesAC;
+        else used = CurrentPhases::PhasesABC;
+    }
+
     if (driver_type == DriverType::Hybrid){
         ABCurrent_s return_ABcurrent;
         //ia + ib + ic = 0
-        if(current.a == 0){
+        if(used == CurrentPhases::PhasesBC){
             return_ABcurrent.alpha = -current.c - current.b;
             return_ABcurrent.beta = current.b;
-        }else if(current.b == 0){
+        }else if(used == CurrentPhases::PhasesAC){
             return_ABcurrent.alpha = current.a;
             return_ABcurrent.beta = -current.c - current.a;
         }else{
@@ -78,33 +88,49 @@ ABCurrent_s CurrentSense::getABCurrents(PhaseCurrent_s current){
     // otherwise it's a BLDC motor and 
     // calculate clarke transform
     float i_alpha, i_beta;
-    if(!current.c){
-        // if only two measured currents
-        i_alpha = current.a;  
-        i_beta = _1_SQRT3 * current.a + _2_SQRT3 * current.b;
-    }else if(!current.a){
-        // if only two measured currents
-        float a = -current.c - current.b;
-        i_alpha = a;  
-        i_beta = _1_SQRT3 * a + _2_SQRT3 * current.b;
-    }else if(!current.b){
-        // if only two measured currents
-        float b = -current.a - current.c;
-        i_alpha = current.a;  
-        i_beta = _1_SQRT3 * current.a + _2_SQRT3 * b;
-    } else {
-        // signal filtering using identity a + b + c = 0. Assumes measurement error is normally distributed.
-        float mid = (1.f/3) * (current.a + current.b + current.c);
-        float a = current.a - mid;
-        float b = current.b - mid;
-        i_alpha = a;
-        i_beta = _1_SQRT3 * a + _2_SQRT3 * b;
+    switch(used){
+        case CurrentPhases::PhasesAB:
+            // if only two measured currents
+            i_alpha = current.a;  
+            i_beta = _1_SQRT3 * current.a + _2_SQRT3 * current.b;
+            break;
+        case CurrentPhases::PhasesBC: {
+            // if only two measured currents
+            float a = -current.c - current.b;
+            i_alpha = a;  
+            i_beta = _1_SQRT3 * a + _2_SQRT3 * current.b;
+            break;
+        }
+        case CurrentPhases::PhasesAC: {
+            // if only two measured currents
+            float b = -current.a - current.c;
+            i_alpha = current.a;  
+            i_beta = _1_SQRT3 * current.a + _2_SQRT3 * b;
+            break;
+        }
+        default: {
+            // signal filtering using identity a + b + c = 0. Assumes measurement error is normally distributed.
+            float mid = (1.f/3) * (current.a + current.b + current.c);
+            float a = current.a - mid;
+            float b = current.b - mid;
+            i_alpha = a;
+            i_beta = _1_SQRT3 * a + _2_SQRT3 * b;
+            break;
+        }
     }
 
     ABCurrent_s return_ABcurrent;
     return_ABcurrent.alpha = i_alpha;
     return_ABcurrent.beta = i_beta;
     return return_ABcurrent;
+}
+
+// function finding which phases are measured, from the pins that are set
+CurrentPhases CurrentSense::measuredPhases(int pinA, int pinB, int pinC){
+    if(_isset(pinA) && _isset(pinB)) return _isset(pinC) ? CurrentPhases::PhasesABC : CurrentPhases::PhasesAB;
+    if(_isset(pinA) && _isset(pinC)) return CurrentPhases::PhasesAC;
+    if(_isset(pinB) && _isset(pinC)) return CurrentPhases::PhasesBC;
+    return CurrentPhases::Unknown;
 }
 
 // function used with the foc algorithm
@@ -159,16 +185,22 @@ int CurrentSense::driverAlign(float voltage, bool modulation_centered){
     // check if stepper or BLDC 
     switch(driver_type){
         case DriverType::BLDC:
-            return alignBLDCDriver(voltage, (BLDCDriver*)driver, modulation_centered);
+            exit_flag = alignBLDCDriver(voltage, (BLDCDriver*)driver, modulation_centered);
+            break;
         case DriverType::Stepper:
-            return alignStepperDriver(voltage, (StepperDriver*)driver, modulation_centered);
+            exit_flag = alignStepperDriver(voltage, (StepperDriver*)driver, modulation_centered);
+            break;
         case DriverType::Hybrid:
-            return alignHybridDriver(voltage, (BLDCDriver*)driver, modulation_centered);
+            exit_flag = alignHybridDriver(voltage, (BLDCDriver*)driver, modulation_centered);
+            break;
         default:
             // driver type not supported
             SIMPLEFOC_DEBUG("CS: Cannot align driver type!");
             return 0; 
     }
+    // the alignment may have switched the pins
+    if(phases != CurrentPhases::Unknown) phases = measuredPhases(pinA, pinB, pinC);
+    return exit_flag;
 }
 
 
