@@ -54,7 +54,7 @@ float PIDController::operator() (float error){
         if (output_rate > output_ramp)
             output = output_prev + output_ramp*dt;
         else if (output_rate < -output_ramp)
-            output = output_prev - output_ramp*dt;
+            output = output_prev + output_ramp*dt;
     }
     // saving for the next pass
     integral_prev = integral;

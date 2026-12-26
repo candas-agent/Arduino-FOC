@@ -1,0 +1,28 @@
+name: Simulator
+on:
+  pull_request:
+    branches: [dev]
+    paths: ["src/**", "examples/**", ".github/workflows/simulator.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    uses: candas-agent/Arduino-FOC-sim/.github/workflows/library-pr.yml@claude/project-thread-mste47
+
+  # trial only: in the real setup this job is in its own file, started by workflow_run
+  comment:
+    needs: simulator
+    if: ${{ !cancelled() }}
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    uses: candas-agent/Arduino-FOC-sim/.github/workflows/library-pr-comment.yml@claude/project-thread-mste47
+    with:
+      run-id: ${{ github.run_id }}
