@@ -240,6 +240,9 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
     case FOCModulationType::SinePWM :
     case FOCModulationType::SpaceVectorPWM :
 
+        // a trapezoidal modulation used before may have left a phase off
+        if(enabled) driver->setPhaseState(PhaseState::PHASE_ON, PhaseState::PHASE_ON, PhaseState::PHASE_ON);
+
         // Sinusoidal PWM modulation
         // Inverse Park + Clarke transformation
         _sincos(angle_el, &_sa, &_ca);
