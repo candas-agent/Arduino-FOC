@@ -101,7 +101,7 @@ class CurrentSense{
      *  
      * @param angle_el - electrical angle of the motor (optional) 
      */
-    virtual float getDCCurrent(float angle_el = 0);
+    virtual float getDCCurrent(float angle_el = NOT_SET);
 
     /**
      * Function used for FOC control, it reads the DQ currents of the motor 
