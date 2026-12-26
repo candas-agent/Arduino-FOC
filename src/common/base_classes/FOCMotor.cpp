@@ -671,10 +671,11 @@ void FOCMotor::loopFOC() {
       current = current_sense->getDQCurrents(ab_current, st, ct);
       // filter values
       // (the time read at the start of loopFOC is given to the filters and controllers: one clock read per loop)
-      current = LowPassFilter::filterDQ(LPF_current_d, LPF_current_q, current, last_loopfoc_timestamp_us);
+      current.q = LPF_current_q(current.q, last_loopfoc_timestamp_us);
+      current.d = LPF_current_d(current.d, last_loopfoc_timestamp_us);
       // calculate the phase voltages
-      voltage = PIDController::controlDQ(PID_current_d, PID_current_q,
-                                         {feed_forward_current.d - current.d, current_sp - current.q}, last_loopfoc_timestamp_us);
+      voltage.q = PID_current_q(current_sp - current.q, last_loopfoc_timestamp_us);
+      voltage.d = PID_current_d(feed_forward_current.d - current.d, last_loopfoc_timestamp_us);
       // d voltage - lag compensation
       //if(_isset(axis_inductance.q)) voltage.d = _constrain( voltage.d - current_sp*shaft_velocity*pole_pairs*axis_inductance.q, -voltage_limit, voltage_limit);
       // q voltage - cross coupling compensation - TODO verify

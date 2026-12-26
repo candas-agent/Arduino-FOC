@@ -30,17 +30,10 @@ public:
      * @param now_us - present time [us], from _micros()
      */
     float operator() (float x, unsigned long now_us);
-    /**
-     * Filters the d and q values of a vector, each with its own filter: same results as d(x.d, now_us) and q(x.q, now_us)
-     * The coefficient is calculated once if both filters have the same settings and ran at the same time.
-     */
-    static DQ_s filterDQ(LowPassFilter& d, LowPassFilter& q, DQ_s x, unsigned long now_us);
     float Tf; //!< Low pass filter time constant
     float Ts; //!< Fixed sampling time (optional default NOT_SET)
 
 protected:
-    float coefficient(unsigned long now_us); //!< weight of the previous value, negative after a long pause: start again from the new value
-    float apply(float x, float alpha); //!< filter step with this coefficient
     unsigned long timestamp_prev;  //!< Last execution timestamp
     float y_prev; //!< filtered value in previous execution step 
 };

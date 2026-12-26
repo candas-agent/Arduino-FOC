@@ -20,19 +20,6 @@ float PIDController::operator() (float error){
 }
 
 float PIDController::operator() (float error, unsigned long now_us){
-    return apply(error, elapsedTime(now_us));
-}
-
-DQ_s PIDController::controlDQ(PIDController& d, PIDController& q, DQ_s error, unsigned long now_us){
-    bool same = d.Ts == q.Ts && d.timestamp_prev == q.timestamp_prev;
-    float dt_q = q.elapsedTime(now_us);
-    float dt_d = dt_q;
-    if (same) d.timestamp_prev = q.timestamp_prev;
-    else dt_d = d.elapsedTime(now_us);
-    return {d.apply(error.d, dt_d), q.apply(error.q, dt_q)};
-}
-
-float PIDController::elapsedTime(unsigned long now_us){
     // initalise the elapsed time with the fixed sampling tims Ts
     float dt = Ts; 
     // if Ts is not set, use adaptive sampling time
@@ -44,10 +31,7 @@ float PIDController::elapsedTime(unsigned long now_us){
         if(dt <= 0 || dt > 0.5f) dt = 1e-3f;
         timestamp_prev = timestamp_now;
     }
-    return dt;
-}
 
-float PIDController::apply(float error, float dt){
     // u(s) = (P + I/s + Ds)e(s)
     // Discrete implementations
     // proportional part
