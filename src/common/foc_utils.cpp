@@ -99,5 +99,6 @@ __attribute__((weak)) float _sqrtApprox(float number) {//low in fat
     uint32_t i;
   } y = { .f = number };
   y.i = 0x5f375a86 - ( y.i >> 1 );
+  y.f *= 1.5f - 0.5f * number * y.f * y.f; // one Newton step: error 3.4 % -> 0.2 %
   return number * y.f;
 }
