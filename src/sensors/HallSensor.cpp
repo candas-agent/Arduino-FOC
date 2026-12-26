@@ -59,6 +59,8 @@ void HallSensor::updateState() {
 
   // glitch avoidance #1 - sometimes we get an interrupt but pins haven't changed
   if (new_hall_state == hall_state) return;
+  // 000 and 111 do not exist: noise or a broken wire, not a movement
+  if (new_hall_state == 0 || new_hall_state == 7) return;
 
   long new_pulse_timestamp = _micros();
   hall_state = new_hall_state;
