@@ -453,6 +453,7 @@ float FOCMotor::angleOpenloop(float target_angle){
 
 // Update limit values in controllers when changed
 void FOCMotor::updateVelocityLimit(float new_velocity_limit) {
+  if(!(new_velocity_limit >= 0)) return; // negative or NaN: keep the previous limit
   velocity_limit = new_velocity_limit;
   if(controller != MotionControlType::angle_nocascade) 
     P_angle.limit = abs(velocity_limit); // if angle control but no velocity cascade, limit the angle controller by the velocity limit
@@ -460,6 +461,7 @@ void FOCMotor::updateVelocityLimit(float new_velocity_limit) {
 
 // Update limit values in controllers when changed
 void FOCMotor::updateCurrentLimit(float new_current_limit) {
+  if(!(new_current_limit >= 0)) return; // negative or NaN: keep the previous limit
   current_limit = new_current_limit;
   if(torque_controller != TorqueControlType::voltage) {
     // if current control
@@ -473,6 +475,7 @@ void FOCMotor::updateCurrentLimit(float new_current_limit) {
 // Update limit values in controllers when changed
 // PID values and limits
 void FOCMotor::updateVoltageLimit(float new_voltage_limit) {
+  if(!(new_voltage_limit >= 0)) return; // negative or NaN: keep the previous limit
   voltage_limit = new_voltage_limit;
   PID_current_q.limit = new_voltage_limit;
   PID_current_d.limit = new_voltage_limit;
