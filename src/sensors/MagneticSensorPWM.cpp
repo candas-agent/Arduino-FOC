@@ -84,8 +84,8 @@ float MagneticSensorPWM::getSensorAngle(){
 // read the raw counter of the magnetic sensor
 int MagneticSensorPWM::getRawCount(){
     if (!is_interrupt_based){ // if it's not interrupt based read the value in a blocking way
-        pulse_timestamp = _micros(); // ideally this should be done right at the rising edge of the pulse
         pulse_length_us = pulseIn(pinPWM, HIGH, timeout_us); // 1200us timeout, should this be configurable?
+        pulse_timestamp = _micros() - pulse_length_us; // pulseIn() returns at the falling edge, the angle was sampled at the rising edge
     }
     return pulse_length_us;
 }
