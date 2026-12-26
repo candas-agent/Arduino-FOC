@@ -188,7 +188,8 @@ void Commander::motor(FOCMotor* motor, char* user_command) {
        switch (sub_cmd){
         case SCMD_PWMMOD_TYPE:      // zero offset
           printVerbose(F("type: "));
-          if(!GET) motor->foc_modulation = (FOCModulationType)value;
+          if(!GET && value >= 0 && (int)value < 4) // if set command
+            motor->foc_modulation = (FOCModulationType)value;
           switch(motor->foc_modulation){
             case FOCModulationType::SinePWM:
               println(F("SinePWM"));
