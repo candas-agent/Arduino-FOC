@@ -19,6 +19,7 @@ void Sensor::update() {
  /** get current angular velocity (rad/s) */
 float Sensor::getVelocity() {
     // calculate sample time
+    // if timestamps were unsigned, we could get rid of this section, unsigned overflow handles it correctly
     float Ts = (angle_prev_ts - vel_angle_prev_ts)*1e-6f;
     if (Ts < 0.0f) {    // handle micros() overflow - we need to reset vel_angle_prev_ts
         vel_angle_prev = angle_prev;
@@ -28,10 +29,26 @@ float Sensor::getVelocity() {
     }
     if (Ts < min_elapsed_time) return velocity; // don't update velocity if deltaT is too small
 
-    velocity = ( (float)(full_rotations - vel_full_rotations)*_2PI + (angle_prev - vel_angle_prev) ) / Ts;
+    // Calculate change in angle. Handles `full_rotations` integer wrap-arounds,
+    // and avoids float precision loss issues by keeping numbers small.
+    float delta_angle = angle_prev - vel_angle_prev;
+    const int32_t delta_full_rotations = full_rotations - vel_full_rotations;
+    if (delta_full_rotations) {
+        delta_angle += delta_full_rotations * _2PI;
+    }
+
+    // floating point equality checks are bad, so instead we check that the angle change is very small
+    if (fabsf(delta_angle) > 1e-8f) {
+        velocity = delta_angle / Ts;
+    } else {
+        velocity = 0.0f;
+    }
+
+    // Always advance the velocity reference sample to avoid stale deltas/time windows.
     vel_angle_prev = angle_prev;
     vel_full_rotations = full_rotations;
     vel_angle_prev_ts = angle_prev_ts;
+    
     return velocity;
 }
 
