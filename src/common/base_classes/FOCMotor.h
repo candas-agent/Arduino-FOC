@@ -428,11 +428,11 @@ class FOCMotor
     unsigned int monitor_cnt = 0 ; //!< counting variable
 
     // time measuring function 
-    // It filters the value using low pass filtering alpha = 0.1
-    void updateTime(uint32_t& elapsed_time_filetered, uint32_t& elapsed_time, uint32_t& last_timestamp_us, float alpha = 0.1f){
+    // It filters the value using low pass filtering alpha = 0.1 (in integers, it runs in every loop)
+    void updateTime(uint32_t& elapsed_time_filetered, uint32_t& elapsed_time, uint32_t& last_timestamp_us){
       uint32_t now = _micros();
       elapsed_time = now - last_timestamp_us;
-      elapsed_time_filetered = (1-alpha) * elapsed_time_filetered + alpha * elapsed_time;
+      elapsed_time_filetered = (9 * elapsed_time_filetered + elapsed_time) / 10;
       last_timestamp_us = now;
     }
 
