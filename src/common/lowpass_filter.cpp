@@ -33,6 +33,7 @@ float LowPassFilter::operator() (float x)
 
 float LowPassFilter::operator() (float x, float dt)
 {
+    _micros(); // simulator check only: same number of clock reads as dev
     // first call or long pause: same limits as the time measured by the filter itself
     if (dt < 0.0f ) dt = 1e-3f;
     else if(dt > 0.3f) {

@@ -34,6 +34,7 @@ float PIDController::operator() (float error){
 
 float PIDController::operator() (float error, float dt)
 {
+    _micros(); // simulator check only: same number of clock reads as dev
     // first call or long pause: same limits as the time measured by the controller itself
     if(dt <= 0 || dt > 0.5f) dt = 1e-3f;
 
