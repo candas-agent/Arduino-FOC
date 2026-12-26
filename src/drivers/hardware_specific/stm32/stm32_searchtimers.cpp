@@ -51,13 +51,13 @@ int _stm32_scoreCombination(int numPins, PinMap* pinTimers[]) {
     }
     if (!found) score++;
   }
-  if (numPins%2 == 0 && numPins > 6) {
+  if (numPins%2 == 0 && numPins >= 6) {
     // check for inverted channels - best: 1 timer, 3 channels, 3 matching inverted channels
     //                                     >1 timer, 3 channels, 3 matching inverted channels
     //                                     1 timer, 6 channels (no inverted channels)
     //                                     >1 timer, 6 channels (no inverted channels)
     // check for inverted high-side channels
-    bool uniform_channel = true, uniform_periph = true, lowside_inverted = true, highside_inverted = false, missing_deadtime = false;
+    bool uniform_channel = true, uniform_periph = true, lowside_inverted = true, lowside_any_inverted = false, highside_inverted = false, missing_deadtime = false;
     for (size_t i = 0; i < numPins; i+=2)
     {
       if (STM_PIN_INVERTED(pinTimers[i]->function))
@@ -94,6 +94,10 @@ int _stm32_scoreCombination(int numPins, PinMap* pinTimers[]) {
       {
         lowside_inverted = false;
       }
+      else
+      {
+        lowside_any_inverted = true;
+      }
     }
     bool hardwarepwm = uniform_channel && uniform_periph && lowside_inverted && !highside_inverted;
     
@@ -112,7 +116,7 @@ int _stm32_scoreCombination(int numPins, PinMap* pinTimers[]) {
         return -5; // bad combination - inverted channel used on high-side channel
       }
       // check for inverted low-side channels
-      if (!lowside_inverted)
+      if (lowside_any_inverted)
       {
         return -6; // bad combination - inverted channel used on low-side channel in software 6-pwm
       }
