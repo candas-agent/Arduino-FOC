@@ -355,8 +355,11 @@ void FOCMotor::monitor() {
     DQCurrent_s c = current;
     if( current_sense && torque_controller != TorqueControlType::foc_current ){
       c = current_sense->getFOCCurrents(electrical_angle);
-      c.q = LPF_current_q(c.q);
-      c.d = LPF_current_d(c.d);
+      if(torque_controller == TorqueControlType::voltage){
+        // only in voltage mode: the current modes use these filters in loopFOC()
+        c.q = LPF_current_q(c.q);
+        c.d = LPF_current_d(c.d);
+      }
     }
     if(monitor_variables & _MON_CURR_Q) {
       if(!printed && monitor_start_char) monitor_port->print(monitor_start_char);
