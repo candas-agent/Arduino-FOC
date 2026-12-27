@@ -677,13 +677,13 @@ void FOCMotor::loopFOC() {
   // optionally limit the magnitude of the dq voltage vector
   // d and q are scaled together, so the direction of the voltage vector is preserved
   if(limit_voltage_vector){
-    float magnitude_sq = voltage.q*voltage.q + voltage.d*voltage.d;
-    float limit_sq = voltage_limit*voltage_limit;
-    if(magnitude_sq > limit_sq){
-      float scale = voltage_limit / sqrtf(magnitude_sq);
-      voltage.q *= scale;
-      voltage.d *= scale;
-    }
+    // trial: d is served first, q gets the voltage that is left
+    voltage.d = _constrain(voltage.d, -voltage_limit, voltage_limit);
+    float limit_q = sqrtf(voltage_limit*voltage_limit - voltage.d*voltage.d);
+    voltage.q = _constrain(voltage.q, -limit_q, limit_q);
+    // the integral of the q current controller does not grow beyond the voltage that is really applied
+    if(torque_controller == TorqueControlType::foc_current || torque_controller == TorqueControlType::dc_current)
+      PID_current_q.limit = limit_q;
   }
   // set the phase voltage - FOC heart function :)
   setPhaseVoltage(voltage.q, voltage.d, electrical_angle);
