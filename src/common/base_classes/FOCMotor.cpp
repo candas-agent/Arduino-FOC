@@ -737,12 +737,12 @@ void FOCMotor::move(float new_target) {
     // because in open loop the shaft angle/velocity is updated within angle/velocityOpenLoop functions
 #ifdef SIMPLEFOC_FOC_INTERRUPT
     // the interrupt updates the sensor
-    if(foc_interrupt_attached) _holdLowSideCallback(current_sense->params, true);
+    if(foc_interrupt_attached && foc_interrupt_uses_sensor) _holdLowSideCallback(current_sense->params, true);
 #endif
     shaft_angle = shaftAngle(); 
     shaft_velocity = shaftVelocity(); 
 #ifdef SIMPLEFOC_FOC_INTERRUPT
-    if(foc_interrupt_attached) _holdLowSideCallback(current_sense->params, false);
+    if(foc_interrupt_attached && foc_interrupt_uses_sensor) _holdLowSideCallback(current_sense->params, false);
 #endif
   }
 

@@ -412,6 +412,7 @@ class FOCMotor
     void attachFocInterrupt();
     static void focInterrupt(void* motor);
     volatile bool foc_interrupt_running = false;
+    bool foc_interrupt_uses_sensor = true; // move() makes the interrupt wait while it reads the sensor
     unsigned int foc_interrupt_cnt = 0;
 #endif
 
