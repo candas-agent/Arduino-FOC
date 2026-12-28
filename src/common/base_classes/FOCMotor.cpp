@@ -586,6 +586,78 @@ int FOCMotor::tuneCurrentController(float bandwidth) {
   return 0;
 }
 
+/**
+	Protections
+*/
+void FOCMotor::setFault(FOCMotorFault fault) {
+  disable();
+  motor_fault = fault;
+  status_before_fault = motor_status;
+  motor_status = FOCMotorStatus::motor_error;
+  SIMPLEFOC_MOTOR_ERROR("Disabled, fault: ", (int)fault);
+}
+
+void FOCMotor::clearFault() {
+  if(motor_fault == FOCMotorFault::fault_none) return;
+  motor_fault = FOCMotorFault::fault_none;
+  overcurrent_cnt = 0;
+  bus_current_cnt = 0;
+  if(motor_status == FOCMotorStatus::motor_error) motor_status = status_before_fault;
+}
+
+// the comparisons are written so that a NaN measurement is a fault too
+bool FOCMotor::checkOvercurrent(float current_squared) {
+  if(!_isset(overcurrent_limit)) return false;
+  if(current_squared <= overcurrent_limit*overcurrent_limit) {
+    overcurrent_cnt = 0;
+    return false;
+  }
+  // a single reading can be noise
+  if(++overcurrent_cnt < 2) return false;
+  setFault(FOCMotorFault::fault_overcurrent);
+  return true;
+}
+
+bool FOCMotor::checkBusCurrent() {
+  if(!busVoltageCallback || (!_isset(bus_drive_limit) && !_isset(bus_brake_limit))) return false;
+  // power given to the motor / bus voltage, voltage.q and voltage.d are still those applied during the measurement
+  float power = voltage.q*current.q + voltage.d*current.d;
+  if(current_sense->driver_type == DriverType::BLDC) power *= 1.5f;
+  float bus_current = power / busVoltageCallback();
+  bool drive = _isset(bus_drive_limit) && bus_current > bus_drive_limit;
+  bool brake = _isset(bus_brake_limit) && bus_current < -bus_brake_limit;
+  if(!drive && !brake) {
+    bus_current_cnt = 0;
+    return false;
+  }
+  if(++bus_current_cnt < 2) return false;
+  setFault(drive ? FOCMotorFault::fault_bus_drive : FOCMotorFault::fault_bus_brake);
+  return true;
+}
+
+bool FOCMotor::checkFaults() {
+  bool openloop = controller==MotionControlType::angle_openloop || controller==MotionControlType::velocity_openloop;
+  if(sensor_protection && sensor && !openloop && sensor->hasFault()) {
+    setFault(FOCMotorFault::fault_sensor);
+    return true;
+  }
+  // read twice before disabling the motor, a single reading can be noise
+  if(_isset(overvoltage_limit) && busVoltageCallback
+      && !(busVoltageCallback() <= overvoltage_limit) && !(busVoltageCallback() <= overvoltage_limit)) {
+    setFault(FOCMotorFault::fault_overvoltage);
+    return true;
+  }
+  // the other torque modes read the current in loopFOC()
+  if(_isset(overcurrent_limit) && current_sense
+      && (torque_controller == TorqueControlType::voltage || torque_controller == TorqueControlType::estimated_current)) {
+    ABCurrent_s c = current_sense->getABCurrents(current_sense->getPhaseCurrents());
+    return checkOvercurrent(c.alpha*c.alpha + c.beta*c.beta);
+  }
+  return false;
+}
+
+
+
 
 
 // Iterative function looping FOC algorithm, setting Uq on the Motor
@@ -603,6 +675,9 @@ void FOCMotor::loopFOC() {
 
   // if disabled do nothing
   if(!enabled) return;
+
+  // protections (off by default)
+  if(checkFaults()) return;
 
   // if open-loop do nothing
   if( controller==MotionControlType::angle_openloop || controller==MotionControlType::velocity_openloop ) 
@@ -641,6 +716,7 @@ void FOCMotor::loopFOC() {
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read overall current magnitude
       current.q = current_sense->getDCCurrent(electrical_angle);
+      if(checkOvercurrent(current.q*current.q)) return;
       // filter the value values
       current.q = LPF_current_q(current.q);
       // calculate the phase voltage
@@ -655,6 +731,8 @@ void FOCMotor::loopFOC() {
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read dq currents
       current = current_sense->getFOCCurrents(electrical_angle);
+      if(checkOvercurrent(current.d*current.d + current.q*current.q)) return;
+      if(checkBusCurrent()) return;
       // filter values
       current.q = LPF_current_q(current.q);
       current.d = LPF_current_d(current.d); 

@@ -107,6 +107,8 @@ void HybridStepperMotor::disable()
 // enable motor driver
 void HybridStepperMotor::enable()
 {
+  // after a fault, clearFault() is needed first
+  if(motor_fault != FOCMotorFault::fault_none) return;
   // disable enable
   driver->enable();
   // set zero to PWM

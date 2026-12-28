@@ -60,6 +60,8 @@ class HallSensor: public Sensor{
     float getSensorAngle() override;
     /**  get current angular velocity (rad/s) */
     float getVelocity() override;
+    /** true if the hall sensors often read 000 or 111, which do not exist: broken wire or no supply */
+    bool hasFault() override;
 
     // whether last step was CW (+1) or CCW (-1).  
     Direction direction;
@@ -93,6 +95,8 @@ class HallSensor: public Sensor{
     void (*onSectorChange)(int sector) = nullptr;
 
     volatile long pulse_diff;
+
+    uint8_t invalid_score = 0; //!< +10 for each update() with an invalid state, -1 for each valid one
     
 };
 

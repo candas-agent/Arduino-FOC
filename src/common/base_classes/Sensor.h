@@ -104,6 +104,12 @@ class Sensor{
         virtual int needsSearch();
 
         /**
+         * returns true if the sensor knows that its angle is wrong, e.g. broken wire.
+         * Used by the motor if its sensor_protection is set. Base implementation returns false.
+         */
+        virtual bool hasFault() { return false; }
+
+        /**
          * Minimum time between updates to velocity. If time elapsed is lower than this, the velocity is not updated.
          */
         float min_elapsed_time = 0.000100f; // default is 100 microseconds, or 10kHz
