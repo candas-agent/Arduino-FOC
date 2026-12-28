@@ -689,7 +689,7 @@ void FOCMotor::loopFOC() {
       case TorqueControlType::voltage:
       default:
         // no current information: use the applied voltage, I = U/R
-        // (the 1/R factor is folded into the compensation gain to avoid extra divisions)
+        // (setPhaseVoltage converts the threshold with R instead of dividing by R)
         deadtime_comp_current.q = voltage.q;
         deadtime_comp_current.d = voltage.d;
         break;

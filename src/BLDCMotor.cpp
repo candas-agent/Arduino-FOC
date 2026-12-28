@@ -237,21 +237,21 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
 
         // dead-time compensation
         // - phase current directions estimated from the dq currents (no noisy raw phase currents)
-        // - linear ramp around zero current instead of sign() to avoid chattering at zero crossing
-        // - a single division, reuses the modulation sin/cos (suited to MCUs without FPU)
+        // - loss of a leg against its current: U * i / (|i| + i_half), smooth through zero current (no chattering);
+        //   it follows the slow rise of the real loss, which a sign() or a linear ramp does not
+        // - one division per phase, reuses the modulation sin/cos
         if (deadtime_compensation > 0 && motor_status == FOCMotorStatus::motor_ready) {
-          // in voltage mode the dq "current" is the dq voltage, the resistance is folded into the gain
+          // in voltage mode the dq "current" is the dq voltage, the threshold is converted with the resistance
           float r = (torque_controller == TorqueControlType::voltage && _isset(phase_resistance) && phase_resistance > 0) ? phase_resistance : 1.0f;
-          float th = deadtime_comp_threshold > 0 ? deadtime_comp_threshold : 1e-3f;
-          float gain = deadtime_compensation / (th * r);
+          float th = (deadtime_comp_threshold > 0 ? deadtime_comp_threshold : 1e-3f) * r;
           // inverse Park + Clarke, Ic from Kirchhoff
           float Ia = _ca * deadtime_comp_current.d - _sa * deadtime_comp_current.q;
           float Ibeta = _sa * deadtime_comp_current.d + _ca * deadtime_comp_current.q;
           float Ib = -0.5f * Ia + _SQRT3_2 * Ibeta;
           float Ic = -Ia - Ib;
-          Ua += _constrain(Ia * gain, -deadtime_compensation, deadtime_compensation);
-          Ub += _constrain(Ib * gain, -deadtime_compensation, deadtime_compensation);
-          Uc += _constrain(Ic * gain, -deadtime_compensation, deadtime_compensation);
+          Ua += deadtime_compensation * Ia / (fabsf(Ia) + th);
+          Ub += deadtime_compensation * Ib / (fabsf(Ib) + th);
+          Uc += deadtime_compensation * Ic / (fabsf(Ic) + th);
         }
 
         // centering the voltages around either
@@ -370,7 +370,7 @@ float BLDCMotor::calibrateDeadtimeCompensation(float max_current) {
   float Udt = 0.75f * U0;
   SIMPLEFOC_MOTOR_DEBUG("Est. R: ", R);
   SIMPLEFOC_MOTOR_DEBUG("Est. deadtime comp: ", Udt);
-  // with deadtime_comp_use_measured the ramp acts as a negative resistance, it has to stay below R
+  // with deadtime_comp_use_measured the slope at zero current acts as a negative resistance, it has to stay below R
   SIMPLEFOC_MOTOR_DEBUG("Min. threshold (measured): ", Udt / R);
   deadtime_compensation = Udt;
   return Udt;
