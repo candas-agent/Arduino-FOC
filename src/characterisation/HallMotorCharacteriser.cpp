@@ -95,14 +95,23 @@ HallMotorCharacteriser::Status HallMotorCharacteriser::run(float current, int pe
 }
 
 // ---------------------------------------------------------------- one step
+void HallMotorCharacteriser::readCurrents(int32_t i[3]) {
+  const PhaseCurrent_s now = cs.getPhaseCurrents();
+  i[0] = (int32_t)(now.a * units); i[1] = (int32_t)(now.b * units); i[2] = (int32_t)(now.c * units);
+}
+
+void HallMotorCharacteriser::writeDuty(const int32_t d[3]) {
+  const float volt = driver.voltage_power_supply / 32768.0f;
+  driver.setPwm(d[0] * volt, d[1] * volt, d[2] * volt);
+}
+
 // voltage as two axes, along phase A and across; centred in the range of the driver
 void HallMotorCharacteriser::setVoltage(int32_t va, int32_t vb) {
   const int32_t h = (vb * 28378) >> 15, v[3] = {va, h - va / 2, -h - va / 2};
   int32_t lo = v[0], hi = v[0], d[3];
   for (int p = 1; p < 3; p++) { if (v[p] < lo) lo = v[p]; if (v[p] > hi) hi = v[p]; }
   for (int p = 0; p < 3; p++) { d[p] = v[p] + (top - lo - hi) / 2; d[p] = d[p] < 0 ? 0 : d[p] > top ? top : d[p]; }
-  const float volt = driver.voltage_power_supply / 32768.0f;
-  driver.setPwm(d[0] * volt, d[1] * volt, d[2] * volt);
+  writeDuty(d);
   // what is really asked, after the limits; between two readings it is a mix of the last duty cycles
   const int32_t dm = third(d[0] + d[1] + d[2]), na = d[0] - dm, nb = invSqrt3(d[1] - d[2]);
   if (phase == FREE) {
@@ -125,8 +134,9 @@ void HallMotorCharacteriser::currentLoop(int32_t a, int32_t b, uint32_t th) {
 
 HallMotorCharacteriser::Status HallMotorCharacteriser::step() {
   if (state != BUSY) return state;
-  const PhaseCurrent_s now = cs.getPhaseCurrents();
-  int32_t i[3] = {(int32_t)(now.a * units) - zero_mean[0], (int32_t)(now.b * units) - zero_mean[1], (int32_t)(now.c * units) - zero_mean[2]};
+  int32_t i[3];
+  readCurrents(i);
+  for (int p = 0; p < 3; p++) i[p] -= zero_mean[p];
   if (!three) {                          // the third one is deduced
     if (!_isset(cs.pinA)) i[0] = -i[1] - i[2];
     else if (!_isset(cs.pinB)) i[1] = -i[0] - i[2];

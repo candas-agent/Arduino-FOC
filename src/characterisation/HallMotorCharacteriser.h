@@ -69,6 +69,17 @@ class HallMotorCharacteriser {
     float delay_steps = NOT_SET;        //!< mean delay between setPwm() and the current that shows it [steps]
     float test_voltage = NOT_SET;       //!< voltage that gave the test current at the ramp [V]
 
+  protected:
+    /**
+     * The only two conversions of step() from and to physical units, slow on the MCUs without FPU. A class made for one MCU
+     * can override them to use the ADC steps and the timer ticks directly.
+     */
+    /** currents of phases A, B, C in current units (`units` per ampere), 0 if not measured */
+    virtual void readCurrents(int32_t i[3]);
+    /** duty cycles of phases A, B, C, 32768 = 100 % */
+    virtual void writeDuty(const int32_t d[3]);
+    float units;                         // current units per ampere, set by start()
+
   private:
     enum Phase : uint8_t { REST, RAMP, SHAKE, SHAKE_SOLVE, TURN_HALLS, HALLS_SOLVE, STILL, FREE, SOLVE };
     static const int RING = 512;         // samples kept until the next hall edge (free wheel test)
@@ -84,7 +95,7 @@ class HallMotorCharacteriser {
     volatile Status state = IDLE;
     volatile Phase phase = REST;
     bool three;                          // three phase currents measured
-    float ts, units;                     // [s], current units per ampere
+    float ts;                            // [s]
     int32_t rate;                        // steps per second
     int32_t k;                           // steps since the start of the phase
     Sample* ring = nullptr;
