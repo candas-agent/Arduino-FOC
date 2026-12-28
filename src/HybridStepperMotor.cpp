@@ -94,6 +94,10 @@ int HybridStepperMotor::init()
 // disable motor driver
 void HybridStepperMotor::disable()
 {
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+  // first, for the interrupt not to set the phases again after setPwm(0, 0, 0)
+  enabled = 0;
+#endif
   // disable the current sense
   if(current_sense) current_sense->disable();
   // set zero to PWM

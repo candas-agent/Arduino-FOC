@@ -65,4 +65,24 @@ float _readADCVoltageLowSide(const int pinA, const void* cs_params);
  */
 void* _driverSyncLowSide(void* driver_params, void* cs_params);
 
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+/**
+ *  function called from the interrupt that ends each low-side current reading, once the new values can be read
+ * @param cs_params - current sense parameter structure - hardware specific
+ * @param callback - function to call, with arg as parameter
+ *
+ * @return bool - false if this MCU does not support it (default)
+ */
+bool _attachLowSideCallback(void* cs_params, void (*callback)(void*), void* arg);
+
+/**
+ *  function delaying the callback, for the main loop to read variables that it changes
+ * @param hold - true: the callback waits, false: it runs again (at once if a reading ended in between)
+ */
+void _holdLowSideCallback(void* cs_params, bool hold);
+
+/** number of readings that ended before the callback of the previous one had finished: it is too long for the PWM period */
+uint32_t _lowSideCallbackOverruns(void* cs_params);
+#endif
+
 #endif

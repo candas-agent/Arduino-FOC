@@ -45,3 +45,13 @@ __attribute__((weak)) void* _driverSyncLowSide(void* driver_params, void* cs_par
 // function starting the ADC conversion for the high side current sensing
 // only necessary for certain types of MCUs 
 __attribute__((weak)) void _startADC3PinConversionLowSide(){ }
+
+
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+__attribute__((weak)) bool _attachLowSideCallback(void* cs_params, void (*callback)(void*), void* arg){
+  _UNUSED(cs_params); _UNUSED(callback); _UNUSED(arg);
+  return false;
+}
+__attribute__((weak)) void _holdLowSideCallback(void* cs_params, bool hold){ _UNUSED(cs_params); _UNUSED(hold); }
+__attribute__((weak)) uint32_t _lowSideCallbackOverruns(void* cs_params){ _UNUSED(cs_params); return 0; }
+#endif

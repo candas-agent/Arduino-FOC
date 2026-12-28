@@ -302,6 +302,19 @@ class FOCMotor
     //!< CurrentSense link
     CurrentSense* current_sense; 
 
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    /**
+     * EXPERIMENTAL. With this build flag, initFOC() makes the end of each low-side current reading call loopFOC(), on the
+     * MCUs that support it (see _attachLowSideCallback). The calls of loopFOC() in the sketch then do nothing: the sketch
+     * does not change. The sampling time of the current filters and controllers is fixed, if the user has not set it.
+     * The sensor must be one that can be read in an interrupt (not I2C).
+     */
+    unsigned int foc_interrupt_every = 1; //!< loopFOC() once every n current readings, if it is too long for one
+    bool foc_interrupt_attached = false; //!< loopFOC() runs in the interrupt (read only)
+    /** current readings that ended while loopFOC() was still running: increase foc_interrupt_every if it is not 0 */
+    uint32_t focInterruptOverruns();
+#endif
+
     // monitoring functions
     Print* monitor_port; //!< Serial terminal variable if provided
 
@@ -394,6 +407,13 @@ class FOCMotor
     void updateLoopFOCTime(){
       updateTime(loopfoc_time_us, last_loopfoc_time_us, last_loopfoc_timestamp_us);
     }
+
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    void attachFocInterrupt();
+    static void focInterrupt(void* motor);
+    volatile bool foc_interrupt_running = false;
+    unsigned int foc_interrupt_cnt = 0;
+#endif
 
     void updateMotionControlTime(){
       updateTime(move_time_us, last_move_time_us, last_move_timestamp_us);

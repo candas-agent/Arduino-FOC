@@ -1,5 +1,8 @@
 #include "FOCMotor.h"
 #include "../../communication/SimpleFOCDebug.h"
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+#include "../../current_sense/hardware_api.h"
+#endif
 
 /**
  * Default constructor - setting all variabels to default values
@@ -601,6 +604,10 @@ void FOCMotor::electricalSinCos(float angle_el, float* s, float* c) {
 // Iterative function looping FOC algorithm, setting Uq on the Motor
 // The faster it can be run the better
 void FOCMotor::loopFOC() {
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+  // called by the sketch: the interrupt does it
+  if(foc_interrupt_attached && !foc_interrupt_running) return;
+#endif
   // update loop time measurement
   updateLoopFOCTime();
   
@@ -728,8 +735,15 @@ void FOCMotor::move(float new_target) {
   if( controller!=MotionControlType::angle_openloop && controller!=MotionControlType::velocity_openloop ){
     // read the values only if the motor is not in open loop
     // because in open loop the shaft angle/velocity is updated within angle/velocityOpenLoop functions
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    // the interrupt updates the sensor
+    if(foc_interrupt_attached) _holdLowSideCallback(current_sense->params, true);
+#endif
     shaft_angle = shaftAngle(); 
     shaft_velocity = shaftVelocity(); 
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    if(foc_interrupt_attached) _holdLowSideCallback(current_sense->params, false);
+#endif
   }
 
   // if disabled do nothing
@@ -799,6 +813,41 @@ void FOCMotor::move(float new_target) {
 }
 
 
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+void FOCMotor::attachFocInterrupt() {
+  if(foc_interrupt_attached || !current_sense || !current_sense->params) return;
+  // sampling time of the current loop, now regular
+  long pwm_frequency = current_sense->driver ? current_sense->driver->pwm_frequency : 0;
+  if(foc_interrupt_every < 1) foc_interrupt_every = 1;
+  float* sampling_times[4] = {&PID_current_q.Ts, &PID_current_d.Ts, &LPF_current_q.Ts, &LPF_current_d.Ts};
+  foc_interrupt_attached = true; // before the first interrupt
+  if(!_attachLowSideCallback(current_sense->params, focInterrupt, this)){
+    foc_interrupt_attached = false;
+    SIMPLEFOC_MOTOR_WARN("No FOC interrupt, call loopFOC");
+    return;
+  }
+  if(pwm_frequency > 0) for(float* sampling_time : sampling_times)
+    if(!_isset(*sampling_time)) *sampling_time = (float)foc_interrupt_every / pwm_frequency;
+  SIMPLEFOC_MOTOR_DEBUG("FOC in interrupt.");
+}
+
+void FOCMotor::focInterrupt(void* arg) {
+  FOCMotor* motor = (FOCMotor*)arg;
+  if(++motor->foc_interrupt_cnt < motor->foc_interrupt_every) return;
+  motor->foc_interrupt_cnt = 0;
+  // loopFOC adds the feed forward current to current_sp, which move() sets less often
+  const float set_point = motor->current_sp;
+  motor->foc_interrupt_running = true;
+  motor->loopFOC();
+  motor->foc_interrupt_running = false;
+  motor->current_sp = set_point;
+}
+
+uint32_t FOCMotor::focInterruptOverruns() {
+  return foc_interrupt_attached ? _lowSideCallbackOverruns(current_sense->params) : 0;
+}
+#endif
+
 // FOC initialization function
 int  FOCMotor::initFOC() {
   int exit_flag = 1;
@@ -843,6 +892,9 @@ int  FOCMotor::initFOC() {
   if(exit_flag){
     SIMPLEFOC_MOTOR_DEBUG("Ready.");
     motor_status = FOCMotorStatus::motor_ready;
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    attachFocInterrupt();
+#endif
   }else{
     SIMPLEFOC_MOTOR_ERROR("Init FOC fail");
     motor_status = FOCMotorStatus::motor_calib_failed;

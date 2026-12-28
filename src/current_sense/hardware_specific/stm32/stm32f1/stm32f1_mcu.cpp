@@ -16,6 +16,13 @@
 // array of values of 4 injected channels per adc instance (5)
 uint32_t adc_val[5][4]={0};
 
+#if defined(SIMPLEFOC_FOC_INTERRUPT) && !defined(SIMPLEFOC_STM32_ADC_INTERRUPT)
+#define SIMPLEFOC_STM32_ADC_INTERRUPT  // loopFOC runs in this interrupt
+#endif
+#ifndef SIMPLEFOC_FOC_INTERRUPT_PRIORITY
+#define SIMPLEFOC_FOC_INTERRUPT_PRIORITY 8  // below the hall / encoder pins (6) and the clock of micros() (0)
+#endif
+
 #ifdef SIMPLEFOC_STM32_ADC_INTERRUPT
 #define USE_ADC_INTERRUPT 1
 #else
@@ -71,7 +78,11 @@ void* _driverSyncLowSide(void* _driver_params, void* _cs_params){
 
   // start the adc 
   if(adc_interrupt_config[adc_index].use_adc_interrupt){
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    HAL_NVIC_SetPriority(ADC1_2_IRQn, SIMPLEFOC_FOC_INTERRUPT_PRIORITY, 0);
+#else
     HAL_NVIC_SetPriority(ADC1_2_IRQn, 0, 0);
+#endif
     HAL_NVIC_EnableIRQ(ADC1_2_IRQn);
 
     HAL_ADCEx_InjectedStart_IT(cs_params->adc_handle);
@@ -96,10 +107,55 @@ float _readADCVoltageLowSide(const int pin, const void* cs_params){
   return _readADCInjectedChannelVoltage(pin, (void*)cs_params, adc_interrupt_config[adc_index], adc_val[adc_index]); 
 }
 
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+static struct {
+  void (*function)(void*);
+  void* arg;
+  volatile uint32_t overruns;
+} low_side_callback[5] = {};
+
+bool _attachLowSideCallback(void* cs_params, void (*callback)(void*), void* arg){
+  ADC_HandleTypeDef* adc = ((Stm32CurrentSenseParams*)cs_params)->adc_handle;
+  if(adc == NP) return false; // inline current sense
+  int adc_index = _adcToIndex(adc);
+  if(!adc_interrupt_config[adc_index].use_adc_interrupt) return false;
+  low_side_callback[adc_index].function = nullptr;
+  low_side_callback[adc_index].arg = arg;
+  low_side_callback[adc_index].overruns = 0;
+  low_side_callback[adc_index].function = callback;
+  return true;
+}
+
+void _holdLowSideCallback(void* cs_params, bool hold){
+  _UNUSED(cs_params);
+  if(hold) HAL_NVIC_DisableIRQ(ADC1_2_IRQn);
+  else HAL_NVIC_EnableIRQ(ADC1_2_IRQn);
+}
+
+uint32_t _lowSideCallbackOverruns(void* cs_params){
+  return low_side_callback[_adcToIndex(((Stm32CurrentSenseParams*)cs_params)->adc_handle)].overruns;
+}
+#endif
+
 extern "C" {
   void HAL_ADCEx_InjectedConvCpltCallback(ADC_HandleTypeDef *AdcHandle){
     uint8_t adc_index = (uint8_t)_adcToIndex(AdcHandle);
+#ifdef SIMPLEFOC_FOC_INTERRUPT
+    __HAL_ADC_CLEAR_FLAG(AdcHandle, ADC_FLAG_JSTRT | ADC_FLAG_JEOC);
+    uint8_t skipped = _handleInjectedConvCpltCallback(AdcHandle, adc_interrupt_config[adc_index], adc_val[adc_index]);
+    if(!skipped && low_side_callback[adc_index].function){
+      low_side_callback[adc_index].function(low_side_callback[adc_index].arg);
+      // the HAL clears this flag when we return: that reading is lost, which leaves some time to the main loop
+      if(__HAL_ADC_GET_FLAG(AdcHandle, ADC_FLAG_JEOC)) low_side_callback[adc_index].overruns++;
+    }
+#else
     _handleInjectedConvCpltCallback(AdcHandle, adc_interrupt_config[adc_index], adc_val[adc_index]);
+#endif
+#ifdef SIMPLEFOC_STM32_ADC_INTERRUPT
+    // The F1 HAL_ADC_IRQHandler disables the JEOC interrupt after each injected conversion when the regular
+    // group is software triggered and not continuous (our configuration): enable it again for the next one.
+    __HAL_ADC_ENABLE_IT(AdcHandle, ADC_IT_JEOC);
+#endif
   }
 }
 
