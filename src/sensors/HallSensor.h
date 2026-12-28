@@ -79,12 +79,15 @@ class HallSensor: public Sensor{
     // variable used to filter outliers - rad/s
     float velocity_max = 1000.0f;
 
+  protected:
+    volatile unsigned long pulse_timestamp;//!< last impulse timestamp in us
+    volatile long pulse_diff;//!< time between the last two impulses in us, 0 after a change of direction
+
   private:
     
     Direction decodeDirection(int oldState, int newState);
     void updateState();
 
-    volatile unsigned long pulse_timestamp;//!< last impulse timestamp in us
     volatile int A_active; //!< current active states of A channel
     volatile int B_active; //!< current active states of B channel
     volatile int C_active; //!< current active states of C channel
@@ -92,7 +95,6 @@ class HallSensor: public Sensor{
     // function pointer for on sector change call back
     void (*onSectorChange)(int sector) = nullptr;
 
-    volatile long pulse_diff;
     
 };
 
