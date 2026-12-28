@@ -95,6 +95,8 @@ void StepperMotor::disable()
 // enable motor driver
 void StepperMotor::enable()
 {
+  // after a fault, clearFault() is needed first
+  if(motor_fault != FOCMotorFault::fault_none) return;
   // disable enable
   driver->enable();
   // set zero to PWM

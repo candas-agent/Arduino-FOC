@@ -89,6 +89,16 @@ enum FOCMotorStatus : uint8_t {
   motor_init_failed   = 0x0F,     //!< Motor initialization failed (not recoverable)
 };
 
+/**
+ *  Reason why a protection disabled the motor
+ */
+enum FOCMotorFault : uint8_t {
+  fault_none         = 0x00,     //!< No fault
+  fault_overcurrent  = 0x01,     //!< Measured current above overcurrent_limit
+  fault_sensor       = 0x02,     //!< The position sensor reports a fault (e.g. broken hall sensor wire)
+  fault_overvoltage  = 0x03,     //!< Bus voltage above overvoltage_limit
+};
+
 
 
 /**
@@ -240,6 +250,13 @@ class FOCMotor
     float current_limit; //!< Current limiting variable - global limit
     float velocity_limit; //!< Velocity limiting variable - global limit
 
+    // protections, checked at each loopFOC() - all off by default
+    // a fault disables the motor, enable() is then refused until clearFault() is called
+    float overcurrent_limit = NOT_SET; //!< [A] amplitude of the measured current that disables the motor, needs a current sense. Set it well above current_limit
+    float overvoltage_limit = NOT_SET; //!< [V] bus voltage that disables the motor, needs linkBusVoltage()
+    bool sensor_protection = false; //!< disable the motor if its sensor reports a fault (closed loop only)
+    FOCMotorFault motor_fault = FOCMotorFault::fault_none; //!< reason of the last fault
+
     // motor status vairables
     int8_t enabled = 0;//!< enabled or disabled motor flag
     FOCMotorStatus motor_status = FOCMotorStatus::motor_uninitialized; //!< motor status
@@ -383,6 +400,17 @@ class FOCMotor
       customMotionControlCallback = controlMethod;
     }
 
+    /**
+     * Function setting the function that measures the bus voltage, used by overvoltage_limit
+     * @param readVoltage - pointer to a function defined by the user, returning the bus voltage in volts
+     */
+    void linkBusVoltage(float (*readVoltage)()){
+      busVoltageCallback = readVoltage;
+    }
+
+    /** Allow enable() again after a fault. It does not enable the motor. */
+    void clearFault();
+
   protected:
 
     /**
@@ -398,6 +426,13 @@ class FOCMotor
     void updateMotionControlTime(){
       updateTime(move_time_us, last_move_time_us, last_move_timestamp_us);
     }
+
+    /** Disable the motor and keep it disabled until clearFault() */
+    void setFault(FOCMotorFault fault);
+    /** Sensor and bus voltage protections, returns true if the motor was disabled */
+    bool checkFaults();
+    /** Overcurrent protection, returns true if the motor was disabled */
+    bool checkOvercurrent(float current_squared);
 
     /** Sensor alignment to electrical 0 angle of the motor */
     int alignSensor();
@@ -428,6 +463,11 @@ class FOCMotor
     
     // function pointer for custom control method
     float (*customMotionControlCallback)(FOCMotor* motor) = nullptr;
+
+    // function pointer for the bus voltage measurement
+    float (*busVoltageCallback)() = nullptr;
+    uint8_t overcurrent_cnt = 0; //!< consecutive readings above overcurrent_limit
+    FOCMotorStatus status_before_fault = FOCMotorStatus::motor_uninitialized;
     
 };
 

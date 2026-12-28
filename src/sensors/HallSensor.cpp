@@ -106,12 +106,26 @@ void HallSensor::update() {
     updateState();
   }
 
+  bool invalid = A_active == B_active && B_active == C_active;
   angle_prev_ts = pulse_timestamp;
   long last_electric_rotations = electric_rotations;
   int8_t last_electric_sector = electric_sector;
   if (use_interrupt) interrupts();
   angle_prev = ((float)((last_electric_rotations * 6 + last_electric_sector) % cpr) / (float)cpr) * _2PI ;
   full_rotations = (int32_t)((last_electric_rotations * 6 + last_electric_sector) / cpr);
+
+  // with interrupts, read the pins again: a missed interrupt leaves a wrong state too
+  if (invalid && use_interrupt) {
+    int a = digitalRead(pinA);
+    invalid = a == digitalRead(pinB) && a == digitalRead(pinC);
+  }
+  // a broken wire gives an invalid state 1/6 of the time, so the score rises at any speed
+  if (invalid) invalid_score = min(invalid_score + 10, 100);
+  else if (invalid_score > 0) invalid_score--;
+}
+
+bool HallSensor::hasFault() {
+  return invalid_score >= 50;
 }
 
 

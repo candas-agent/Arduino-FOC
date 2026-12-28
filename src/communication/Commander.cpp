@@ -502,7 +502,11 @@ void Commander::motion(FOCMotor* motor, char* user_cmd, char* separator){
     case CMD_STATUS:
       // enable/disable
       printVerbose(F("Status: "));
-      if(!GET) (bool)value ? motor->enable() : motor->disable();
+      if(!GET) {
+        // disabling the motor also clears its fault, so that it can be enabled again
+        if((bool)value) motor->enable();
+        else { motor->disable(); motor->clearFault(); }
+      }
        println(motor->enabled);
       break;
     default:

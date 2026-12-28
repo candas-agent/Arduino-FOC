@@ -122,6 +122,8 @@ void BLDCMotor::disable()
 // enable motor driver
 void BLDCMotor::enable()
 {
+  // after a fault, clearFault() is needed first
+  if(motor_fault != FOCMotorFault::fault_none) return;
   // enable the driver
   driver->enable();
   // set zero to PWM
