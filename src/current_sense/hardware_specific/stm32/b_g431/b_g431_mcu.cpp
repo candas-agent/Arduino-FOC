@@ -181,7 +181,9 @@ void* _configureADCLowSide(const void* driver_params, const int pinA,const int p
 #ifndef SIMPLEFOC_FOC_INTERRUPT_PRIORITY
 #define SIMPLEFOC_FOC_INTERRUPT_PRIORITY 8  // below the hall / encoder pins (6) and the clock of micros() (0)
 #endif
-// loopFOC runs when the DMA has written the last conversion of ADC1 (ADC2 has fewer conversions, it has finished)
+// loopFOC runs at the half transfer of the DMA of ADC1: the currents are the first conversions, the potentiometer, the temperature
+// and the bus voltage that follow last 17 us. Waiting for them would also bring the end of loopFOC close to the next trigger, and
+// _writeDutyCycle6PWM blocks the update event of the timer, which is this trigger, while it writes.
 static void (*volatile low_side_callback)(void*) = nullptr;
 static void* low_side_callback_arg = nullptr;
 static volatile uint32_t low_side_callback_overruns = 0;
@@ -189,7 +191,8 @@ static volatile uint32_t low_side_callback_overruns = 0;
 bool _attachLowSideCallback(void* cs_params, void (*callback)(void*), void* arg){
   _UNUSED(cs_params);
   HAL_NVIC_DisableIRQ(DMA1_Channel1_IRQn);
-  __HAL_DMA_DISABLE_IT(&hdma_adc1, DMA_IT_HT); // one interrupt per PWM period, not two
+  __HAL_DMA_DISABLE_IT(&hdma_adc1, DMA_IT_TC); // one interrupt per PWM period, not two
+  __HAL_DMA_ENABLE_IT(&hdma_adc1, DMA_IT_HT);
   HAL_NVIC_SetPriority(DMA1_Channel1_IRQn, SIMPLEFOC_FOC_INTERRUPT_PRIORITY, 0);
   low_side_callback_arg = arg;
   low_side_callback_overruns = 0;
@@ -217,7 +220,7 @@ void DMA1_Channel1_IRQHandler(void) {
     __HAL_DMA_CLEAR_FLAG(&hdma_adc1, DMA_FLAG_GL1);
     low_side_callback(low_side_callback_arg);
     // new readings have arrived during the calculation: that period is lost, which leaves some time to the main loop
-    if(__HAL_DMA_GET_FLAG(&hdma_adc1, DMA_FLAG_TC1)){
+    if(__HAL_DMA_GET_FLAG(&hdma_adc1, DMA_FLAG_HT1)){
       __HAL_DMA_CLEAR_FLAG(&hdma_adc1, DMA_FLAG_GL1);
       low_side_callback_overruns++;
     }
