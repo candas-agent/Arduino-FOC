@@ -214,11 +214,11 @@ extern "C" {
 void DMA1_Channel1_IRQHandler(void) {
 #ifdef SIMPLEFOC_FOC_INTERRUPT
   if(low_side_callback){
-    __HAL_DMA_CLEAR_FLAG(&hdma_adc1, DMA_FLAG_GI1);
+    __HAL_DMA_CLEAR_FLAG(&hdma_adc1, DMA_FLAG_GL1);
     low_side_callback(low_side_callback_arg);
     // new readings have arrived during the calculation: that period is lost, which leaves some time to the main loop
     if(__HAL_DMA_GET_FLAG(&hdma_adc1, DMA_FLAG_TC1)){
-      __HAL_DMA_CLEAR_FLAG(&hdma_adc1, DMA_FLAG_GI1);
+      __HAL_DMA_CLEAR_FLAG(&hdma_adc1, DMA_FLAG_GL1);
       low_side_callback_overruns++;
     }
     return;
