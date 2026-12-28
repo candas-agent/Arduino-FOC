@@ -144,17 +144,25 @@ HallMotorCharacteriser::Status HallMotorCharacteriser::step() {
     case RAMP:                           // half of the range in one second
       ramp = (int32_t)((int64_t)k * (top / 2) / rate);
       setVoltage(ramp, 0);
-      if (a >= LEVEL * 3 / 4) next(SHAKE);
+      // current read in B or C but not in A: wiring or sensor error
+      if ((size(i[1]) > LEVEL * 5 / 8 || size(i[2]) > LEVEL * 5 / 8) && a < LEVEL * 3 / 8) stop(SENSE_ERROR);
+      else if (a >= LEVEL * 3 / 4) { zero[1] = zero[2] = 0; next(SHAKE); }
       else if (k > rate) stop(NO_CURRENT);
       break;
     case SHAKE: {                        // voltage 3/4 or 5/4 of this one, at random
       if (k < rate / 10) { setVoltage(ramp, 0); break; }
       lfsr = (lfsr >> 1) ^ (-(lfsr & 1) & 0xB400u);
+      zero[1] += i[1]; zero[2] += i[2];
       const int up = lfsr & 1, n = k - rate / 10;
       shake = ramp / 4;
       ((int16_t*)ring)[n] = (int16_t)((a & ~1) | up);
       setVoltage(ramp + (up ? shake : -shake), 0);
-      if (n == SHAKE_N - 1) next(SHAKE_SOLVE);
+      if (n == SHAKE_N - 1) {
+        // the current must come back half through B, half through C (3/8 of the test current each); the wheel can still swing
+        const int32_t small = LEVEL / 8 * SHAKE_N;
+        if (zero[1] > -small || zero[2] > -small) stop(SENSE_ERROR);
+        else next(SHAKE_SOLVE);
+      }
       break;
     }
     case TURN_HALLS: {                   // field 1/6 + 1 turn forward, then back, 0.8 s per turn

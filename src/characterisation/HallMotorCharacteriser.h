@@ -31,7 +31,8 @@ class HallMotorCharacteriser {
       NO_CURRENT = 4,     // test current not reached at half of the driver voltage limit (or no phase connected)
       NO_RESPONSE = 5,    // the current does not follow the voltage steps
       HALL_ERROR = 6,     // not six different sectors in one electrical turn, or an invalid hall state
-      NOT_ENOUGH = 7      // the wheel did not turn enough: held, or test current too low
+      NOT_ENOUGH = 7,     // the wheel did not turn enough: held, or test current too low
+      SENSE_ERROR = 8     // the phase currents do not fit together: sensor not connected, swapped or inverted
     };
 
     HallMotorCharacteriser(BLDCDriver& driver, CurrentSense& current_sense, HallSensor& sensor);
