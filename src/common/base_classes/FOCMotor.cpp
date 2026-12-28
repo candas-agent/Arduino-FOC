@@ -601,6 +601,7 @@ void FOCMotor::clearFault() {
   if(motor_fault == FOCMotorFault::fault_none) return;
   motor_fault = FOCMotorFault::fault_none;
   overcurrent_cnt = 0;
+  bus_current_cnt = 0;
   if(motor_status == FOCMotorStatus::motor_error) motor_status = status_before_fault;
 }
 
@@ -614,6 +615,23 @@ bool FOCMotor::checkOvercurrent(float current_squared) {
   // a single reading can be noise
   if(++overcurrent_cnt < 2) return false;
   setFault(FOCMotorFault::fault_overcurrent);
+  return true;
+}
+
+bool FOCMotor::checkBusCurrent() {
+  if(!busVoltageCallback || (!_isset(bus_drive_limit) && !_isset(bus_brake_limit))) return false;
+  // power given to the motor / bus voltage, voltage.q and voltage.d are still those applied during the measurement
+  float power = voltage.q*current.q + voltage.d*current.d;
+  if(current_sense->driver_type == DriverType::BLDC) power *= 1.5f;
+  float bus_current = power / busVoltageCallback();
+  bool drive = _isset(bus_drive_limit) && bus_current > bus_drive_limit;
+  bool brake = _isset(bus_brake_limit) && bus_current < -bus_brake_limit;
+  if(!drive && !brake) {
+    bus_current_cnt = 0;
+    return false;
+  }
+  if(++bus_current_cnt < 2) return false;
+  setFault(drive ? FOCMotorFault::fault_bus_drive : FOCMotorFault::fault_bus_brake);
   return true;
 }
 
@@ -714,6 +732,7 @@ void FOCMotor::loopFOC() {
       // read dq currents
       current = current_sense->getFOCCurrents(electrical_angle);
       if(checkOvercurrent(current.d*current.d + current.q*current.q)) return;
+      if(checkBusCurrent()) return;
       // filter values
       current.q = LPF_current_q(current.q);
       current.d = LPF_current_d(current.d); 
