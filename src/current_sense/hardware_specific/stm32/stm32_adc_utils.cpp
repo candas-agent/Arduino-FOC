@@ -221,7 +221,7 @@ uint32_t _getADCChannelFromPinMap(PinName pin)
 {
   uint32_t function = pinmap_function(pin, PinMap_ADC);
   uint32_t channel = _getADCChannel(STM_PIN_CHANNEL(function));
-  if (!channel)
+  if (!channel && STM_PIN_CHANNEL(function)) // ADC_CHANNEL_0 is 0 on some families (F1, F4, F7)
   {
     _Error_Handler("ADC: Unknown adc channel", (int)(STM_PIN_CHANNEL(function)));
   }
