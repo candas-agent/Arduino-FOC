@@ -125,8 +125,18 @@ float _electricalAngle(float shaft_angle, int pole_pairs);
 ABVoltage_s _deadTimeLoss(ABCurrent_s current, float loss, float half_current);
 
 /**
+ * Function approximating the inverse square root 1/sqrt(value)
+ *  - exact on ARM chips with an FPU and on AVR, else calculated with integers, maximum error 0.09%
+ *  - returns 0 if value <= 0
+ *
+ * @param value - number
+ */
+float _invSqrtApprox(float value);
+
+/**
  * Function approximating square root function
- *  - using fast inverse square root
+ *  - exact on ARM chips with an FPU and on AVR, else calculated with integers, maximum error 0.12%
+ *  - returns 0 if value <= 0
  *
  * @param value - number
  */
