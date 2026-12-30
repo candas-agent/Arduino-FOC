@@ -588,10 +588,10 @@ int FOCMotor::tuneCurrentController(float bandwidth) {
 
 
 
-// Symmetrical optimum: the inertia is an integrator, all the delays are added.
-// The gain crosses 1 at 1/(a*delay), the integral starts to act a times lower: phase margin of 46 degrees for a = 2.5
+// The inertia is an integrator: the gain P gives the bandwidth directly. The filter and the delays of the loop then
+// decide how fast it can be: phase margin of 35 degrees. The integral acts 7 times lower and takes 8 degrees of it.
 int FOCMotor::tuneVelocityController(float bandwidth) {
-  const float a = 2.5f;
+  const float integral_ratio = 7.0f;
   bool volts = torque_controller == TorqueControlType::voltage;
   if (bandwidth < 0.0f) {
     SIMPLEFOC_MOTOR_ERROR("Fail. BW < 0");
@@ -601,18 +601,27 @@ int FOCMotor::tuneVelocityController(float bandwidth) {
     SIMPLEFOC_MOTOR_ERROR("Fail. Inertia, KV or R missing");
     return 2;
   }
-  // delays of the loop, 1 ms between two move() if it did not run yet
-  float delay = LPF_velocity.Tf + 1.5f * (move_time_us ? move_time_us * 1e-6f : 1e-3f);
+  // time between two move(), 1 ms if it did not run yet; then the current loop, seen as a filter
+  float delay = 1.5f * (move_time_us ? move_time_us * 1e-6f : 1e-3f);
+  float current_filter = 0.0f;
   bool pi_current = torque_controller == TorqueControlType::foc_current || torque_controller == TorqueControlType::dc_current;
-  if (pi_current && _isset(axis_inductance.q) && PID_current_q.P > 0.0f) delay += axis_inductance.q / PID_current_q.P;
-  float fastest = 1.0f / (a * delay * _2PI);
+  if (pi_current && _isset(axis_inductance.q) && PID_current_q.P > 0.0f) current_filter = axis_inductance.q / PID_current_q.P;
+
+  // fastest bandwidth: their phase together reaches 90 - 8 - 35 = 47 degrees
+  float low = 0.0f, fastest = 0.82f / (delay + 0.5f * (LPF_velocity.Tf + current_filter));
+  for (int i = 0; i < 16; i++) {
+    float w = 0.5f * (low + fastest);
+    if (_atan2(w * LPF_velocity.Tf, 1.0f) + _atan2(w * current_filter, 1.0f) + w * delay < 0.82f) low = w;
+    else fastest = w;
+  }
+  fastest = low / _2PI;
   if (bandwidth == 0.0f || bandwidth > fastest) bandwidth = fastest;
 
   // torque per ampere = 3/2 * pole pairs * flux = 3/2 * 60/(2*pi*sqrt(3)*KV)
   float per_amp = 1.5f * 60.0f / (_2PI * _SQRT3 * KV_rating);
   PID_velocity.P = inertia * _2PI * bandwidth / per_amp;
   if (volts) PID_velocity.P *= phase_resistance;
-  PID_velocity.I = PID_velocity.P * _2PI * bandwidth / a;
+  PID_velocity.I = PID_velocity.P * _2PI * bandwidth / integral_ratio;
   PID_velocity.D = 0.0f;
 
   SIMPLEFOC_MOTOR_DEBUG("Tuned velocity PI for BW [Hz]: ", bandwidth);
