@@ -230,29 +230,24 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
         Ualpha = _ca * Ud - _sa * Uq;  // -sin(angle) * Uq;
         Ubeta = _sa * Ud + _ca * Uq;    //  cos(angle) * Uq;
 
-        // Clarke transform
-        Ua = Ualpha;
-        Ub = -0.5f * Ualpha + _SQRT3_2 * Ubeta;
-        Uc = -0.5f * Ualpha - _SQRT3_2 * Ubeta;
-
         // dead-time compensation
         // - phase current directions estimated from the dq currents (no noisy raw phase currents)
-        // - loss of a leg against its current: U * i / (|i| + i_half), smooth through zero current (no chattering);
-        //   it follows the slow rise of the real loss, which a sign() or a linear ramp does not
-        // - one division per phase, reuses the modulation sin/cos
+        // - Ualpha and Ubeta stay the voltage meant for the motor (used by the observers)
+        AB_s U = {Ualpha, Ubeta};
         if (deadtime_compensation > 0 && motor_status == FOCMotorStatus::motor_ready) {
           // in voltage mode the dq "current" is the dq voltage, the threshold is converted with the resistance
           float r = (torque_controller == TorqueControlType::voltage && _isset(phase_resistance) && phase_resistance > 0) ? phase_resistance : 1.0f;
-          float th = (deadtime_comp_threshold > 0 ? deadtime_comp_threshold : 1e-3f) * r;
-          // inverse Park + Clarke, Ic from Kirchhoff
-          float Ia = _ca * deadtime_comp_current.d - _sa * deadtime_comp_current.q;
-          float Ibeta = _sa * deadtime_comp_current.d + _ca * deadtime_comp_current.q;
-          float Ib = -0.5f * Ia + _SQRT3_2 * Ibeta;
-          float Ic = -Ia - Ib;
-          Ua += deadtime_compensation * Ia / (fabsf(Ia) + th);
-          Ub += deadtime_compensation * Ib / (fabsf(Ib) + th);
-          Uc += deadtime_compensation * Ic / (fabsf(Ic) + th);
+          ABCurrent_s I = {_ca * deadtime_comp_current.d - _sa * deadtime_comp_current.q,
+                           _sa * deadtime_comp_current.d + _ca * deadtime_comp_current.q};
+          ABVoltage_s lost = _deadTimeLoss(I, deadtime_compensation, (deadtime_comp_threshold > 0 ? deadtime_comp_threshold : 1e-3f) * r);
+          U.alpha += lost.alpha;
+          U.beta += lost.beta;
         }
+
+        // Clarke transform
+        Ua = U.alpha;
+        Ub = -0.5f * U.alpha + _SQRT3_2 * U.beta;
+        Uc = -0.5f * U.alpha - _SQRT3_2 * U.beta;
 
         // centering the voltages around either
         // - centered modulation: around driver.voltage_limit/2

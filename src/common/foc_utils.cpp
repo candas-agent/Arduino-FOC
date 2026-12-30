@@ -84,6 +84,18 @@ float _electricalAngle(float shaft_angle, int pole_pairs) {
   return (shaft_angle * pole_pairs);
 }
 
+// voltage lost because of the dead time, phase by phase, then back to alpha beta
+ABVoltage_s _deadTimeLoss(ABCurrent_s current, float loss, float half_current) {
+  float ibeta = _SQRT3_2 * current.beta;
+  float a = current.alpha;
+  float b = ibeta - 0.5f * a;
+  float c = -ibeta - 0.5f * a;
+  a /= fabsf(a) + half_current;
+  b /= fabsf(b) + half_current;
+  c /= fabsf(c) + half_current;
+  return { loss * (2.0f * a - b - c) / 3.0f, loss * (b - c) * _1_SQRT3 };
+}
+
 // square root approximation function using
 // https://reprap.org/forum/read.php?147,219210
 // https://en.wikipedia.org/wiki/Fast_inverse_square_root

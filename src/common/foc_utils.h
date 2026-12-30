@@ -57,7 +57,7 @@ struct AB_s
     float alpha;
     float beta;
 };
-typedef AB_s ABVoltage_s;  // NOT USED
+typedef AB_s ABVoltage_s;
 typedef AB_s ABCurrent_s;
 
 // phase structs
@@ -112,6 +112,17 @@ float _normalizeAngle(float angle);
  * @param pole_pairs - number of pole pairs
  */
 float _electricalAngle(float shaft_angle, int pole_pairs);
+
+/**
+ * Voltage lost because of the dead time of the driver, for a motor with 3 phases.
+ * Each phase loses loss * i / (|i| + half_current). Add it to the voltage asked to compensate it, take it out of the
+ * voltage asked to know what the motor gets. The part common to the 3 phases, which does nothing, is not in the result.
+ *
+ * @param current - current of the motor [A]
+ * @param loss - voltage lost by one phase at high current [V]
+ * @param half_current - phase current for which half of it is lost [A], above 0
+ */
+ABVoltage_s _deadTimeLoss(ABCurrent_s current, float loss, float half_current);
 
 /**
  * Function approximating square root function
