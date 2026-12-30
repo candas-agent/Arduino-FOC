@@ -590,15 +590,15 @@ int FOCMotor::tuneCurrentController(float bandwidth) {
 
 // Symmetrical optimum: the inertia is an integrator, all the delays are added.
 // The gain crosses 1 at 1/(a*delay), the integral starts to act a times lower: phase margin of 46 degrees for a = 2.5
-int FOCMotor::tuneVelocityController(float inertia, float bandwidth) {
+int FOCMotor::tuneVelocityController(float bandwidth) {
   const float a = 2.5f;
   bool volts = torque_controller == TorqueControlType::voltage;
-  if (inertia <= 0.0f || bandwidth < 0.0f) {
-    SIMPLEFOC_MOTOR_ERROR("Fail. Inertia <= 0 or BW < 0");
+  if (bandwidth < 0.0f) {
+    SIMPLEFOC_MOTOR_ERROR("Fail. BW < 0");
     return 1;
   }
-  if (!_isset(KV_rating) || KV_rating <= 0.0f || (volts && !_isset(phase_resistance))) {
-    SIMPLEFOC_MOTOR_ERROR("Fail. KV or R missing");
+  if (!_isset(inertia) || inertia <= 0.0f || !_isset(KV_rating) || KV_rating <= 0.0f || (volts && !_isset(phase_resistance))) {
+    SIMPLEFOC_MOTOR_ERROR("Fail. Inertia, KV or R missing");
     return 2;
   }
   // delays of the loop, 1 ms between two move() if it did not run yet

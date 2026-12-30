@@ -207,16 +207,16 @@ class FOCMotor
     int tuneCurrentController(float bandwidth);
 
     /**
-     * Auto-tune the velocity controller PI parameters from the inertia of what turns (motor and load).
-     * The current controller has to be tuned first, KV_rating has to be set (and phase_resistance in voltage mode).
+     * Auto-tune the velocity controller PI parameters from the inertia.
+     * The current controller has to be tuned first, inertia and KV_rating have to be set (and phase_resistance in
+     * voltage mode).
      *
-     * @param inertia Inertia of the motor and its load [kg.m2].
      * @param bandwidth Desired closed-loop bandwidth in Hz. 0 or too high: as fast as the delays allow (current
      *                  loop, LPF_velocity, time between two move()). A sensor with few steps per turn (Halls) needs a lower one, about
      *                  steps per turn * lowest speed to hold [rad/s] / 40.
      * @returns returns 0 for success, >0 for failure
      */
-    int tuneVelocityController(float inertia, float bandwidth = 0.0f);
+    int tuneVelocityController(float bandwidth = 0.0f);
 
     // state variables
     float target; //!< current target value - depends of the controller
@@ -245,6 +245,7 @@ class FOCMotor
     float KV_rating; //!< motor KV rating
     float	phase_inductance; //!< motor phase inductance q axis - FOR BACKWARDS COMPATIBILITY
     DQ_s	axis_inductance{NOT_SET, NOT_SET}; //!< motor direct axis phase inductance
+    float inertia = NOT_SET; //!< inertia of what turns, motor and load [kg.m2]
     
 
     // limiting variables
