@@ -67,7 +67,7 @@ class Sensor{
          * Base implementation uses the values returned by update() so that the same
          * values are returned until update() is called again.
          */
-        virtual double getPreciseAngle();
+        double getPreciseAngle();
 
         /** 
          * Get current angular velocity (rad/s)
