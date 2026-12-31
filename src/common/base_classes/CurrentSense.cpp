@@ -124,10 +124,22 @@ DQCurrent_s CurrentSense::getDQCurrents(ABCurrent_s current, float angle_el){
 /**
 	Driver linking to the current sense
 */
-void CurrentSense::linkDriver(FOCDriver* _driver) {
+void CurrentSense::linkDriver(BLDCDriver* _driver) {
     driver = _driver;
     // save the driver type for easier access
     driver_type = driver->type();
+    align_function = &CurrentSense::alignBLDCDriver;
+}
+
+void CurrentSense::linkDriver(StepperDriver* _driver) {
+    driver = _driver;
+    driver_type = driver->type();
+    align_function = &CurrentSense::alignStepperDriver;
+}
+
+void CurrentSense::linkDriver(FOCDriver* _driver) {
+    if (_driver->type() == DriverType::Stepper) linkDriver((StepperDriver*)_driver);
+    else linkDriver((BLDCDriver*)_driver);
 }
 
 
@@ -156,19 +168,12 @@ int CurrentSense::driverAlign(float voltage, bool modulation_centered){
 
     if (!initialized) return 0;
 
-    // check if stepper or BLDC 
-    switch(driver_type){
-        case DriverType::BLDC:
-            return alignBLDCDriver(voltage, (BLDCDriver*)driver, modulation_centered);
-        case DriverType::Stepper:
-            return alignStepperDriver(voltage, (StepperDriver*)driver, modulation_centered);
-        case DriverType::Hybrid:
-            return alignHybridDriver(voltage, (BLDCDriver*)driver, modulation_centered);
-        default:
-            // driver type not supported
-            SIMPLEFOC_DEBUG("CS: Cannot align driver type!");
-            return 0; 
+    if (!align_function) {
+        // no driver linked
+        SIMPLEFOC_DEBUG("CS: Cannot align driver type!");
+        return 0;
     }
+    return (this->*align_function)(voltage, driver, modulation_centered);
 }
 
 
@@ -196,7 +201,8 @@ PhaseCurrent_s CurrentSense::readAverageCurrents(int N) {
 // 2 - success but pins reconfigured
 // 3 - success but gains inverted
 // 4 - success but pins reconfigured and gains inverted
-int CurrentSense::alignBLDCDriver(float voltage, BLDCDriver* bldc_driver, bool modulation_centered){
+int CurrentSense::alignBLDCDriver(float voltage, FOCDriver* _driver, bool modulation_centered){
+    BLDCDriver* bldc_driver = (BLDCDriver*)_driver;
         
     bool phases_switched = 0;
     bool phases_inverted = 0;
@@ -415,7 +421,8 @@ int CurrentSense::alignBLDCDriver(float voltage, BLDCDriver* bldc_driver, bool m
 // 2 - success but pins reconfigured
 // 3 - success but gains inverted
 // 4 - success but pins reconfigured and gains inverted
-int CurrentSense::alignStepperDriver(float voltage, StepperDriver* stepper_driver, bool modulation_centered){
+int CurrentSense::alignStepperDriver(float voltage, FOCDriver* _driver, bool modulation_centered){
+    StepperDriver* stepper_driver = (StepperDriver*)_driver;
     
     _UNUSED(modulation_centered);
 
@@ -500,7 +507,8 @@ int CurrentSense::alignStepperDriver(float voltage, StepperDriver* stepper_drive
 
 
 
-int CurrentSense::alignHybridDriver(float voltage, BLDCDriver* bldc_driver, bool modulation_centered){
+int CurrentSense::alignHybridDriver(float voltage, FOCDriver* _driver, bool modulation_centered){
+    BLDCDriver* bldc_driver = (BLDCDriver*)_driver;
 
     _UNUSED(modulation_centered);
 

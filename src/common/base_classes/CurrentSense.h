@@ -26,6 +26,9 @@ class CurrentSense{
      * Linking the current sense with the motor driver
      * Only necessary if synchronisation in between the two is required
      */
+    void linkDriver(BLDCDriver *driver);
+    void linkDriver(StepperDriver *driver);
+    /** Linking a driver whose type is only known when the program runs: the alignment of each driver type is in the program */
     void linkDriver(FOCDriver *driver);
 
     // variables
@@ -35,6 +38,11 @@ class CurrentSense{
     bool initialized = false; // true if current sense was successfully initialized   
     void* params = 0; //!< pointer to hardware specific parameters of current sensing
     DriverType driver_type = DriverType::UnknownDriver; //!< driver type (BLDC or Stepper)
+    /** 
+     * alignment function of the linked driver: alignBLDCDriver, alignStepperDriver or alignHybridDriver
+     * Chosen when the driver is linked, so that only the functions which can be used are in the program
+     */
+    int (CurrentSense::*align_function)(float align_voltage, FOCDriver* driver, bool modulation_centered) = nullptr;
     
     
     // ADC measurement gain for each phase
@@ -130,15 +138,15 @@ class CurrentSense{
     /**
      * Function used to align the current sense with the BLDC motor driver
     */
-    int alignBLDCDriver(float align_voltage, BLDCDriver* driver, bool modulation_centered);
+    int alignBLDCDriver(float align_voltage, FOCDriver* driver, bool modulation_centered);
     /**
      * Function used to align the current sense with the Stepper motor driver
     */
-    int alignStepperDriver(float align_voltage, StepperDriver* driver, bool modulation_centered);
+    int alignStepperDriver(float align_voltage, FOCDriver* driver, bool modulation_centered);
     /**
      * Function used to align the current sense with the Hybrid motor driver
      */
-    int alignHybridDriver(float align_voltage, BLDCDriver* driver, bool modulation_centered);
+    int alignHybridDriver(float align_voltage, FOCDriver* driver, bool modulation_centered);
 
     /**
      * Function used to read the average current values over N samples

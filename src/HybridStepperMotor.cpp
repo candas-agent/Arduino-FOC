@@ -41,6 +41,7 @@ void HybridStepperMotor::linkDriver(BLDCDriver *_driver)
 void HybridStepperMotor::linkCurrentSense(CurrentSense* _cs){
   FOCMotor::linkCurrentSense(_cs);
   current_sense->driver_type = DriverType::Hybrid;
+  current_sense->align_function = &CurrentSense::alignHybridDriver;
 }
 
 // init hardware pins
