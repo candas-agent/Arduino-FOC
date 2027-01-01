@@ -45,6 +45,21 @@
 // - only esp32 as of mid 2024 has the second group, all the s versions don't
 int group_channels_used[2] = {0};
 
+// frequency of each timer of the two groups, 0 if not used
+uint32_t group_timer_frequency[2][LEDC_TIMER_MAX] = {};
+
+// timer of the group with this frequency, or a free one. -1 if there is none left
+int _findTimerForFrequency(int group, uint32_t freq){
+  for(int i = 0; i < LEDC_TIMER_MAX; i++){
+    if(group_timer_frequency[group][i] == freq) return i;
+    if(group_timer_frequency[group][i] == 0){
+      group_timer_frequency[group][i] = freq;
+      return i;
+    }
+  }
+  return -1;
+}
+
 
 typedef struct ESP32LEDCDriverParams {
   ledc_channel_t channels[6];
@@ -84,16 +99,23 @@ bool _ledcAttachChannelAdvanced(uint8_t pin, int _channel, int _group, uint32_t 
   ledc_channel_t channel = static_cast<ledc_channel_t>(_channel);
   ledc_mode_t group = static_cast<ledc_mode_t>(_group);
 
+  int timer_num = _findTimerForFrequency(_group, freq);
+  if (timer_num < 0) {
+    SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Too many different pwm frequencies!");
+    return false;
+  }
+  ledc_timer_t timer = static_cast<ledc_timer_t>(timer_num);
+
   ledc_timer_bit_t res = static_cast<ledc_timer_bit_t>(resolution);
   ledc_timer_config_t ledc_timer;
   memset(&ledc_timer, 0, sizeof(ledc_timer));
   ledc_timer.speed_mode = group;
-  ledc_timer.timer_num = LEDC_TIMER_0;
+  ledc_timer.timer_num = timer;
   ledc_timer.duty_resolution = res;
   ledc_timer.freq_hz = freq;
   ledc_timer.clk_cfg = LEDC_AUTO_CLK;
   if (ledc_timer_config(&ledc_timer) != ESP_OK) {
-    SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure the timer:", LEDC_TIMER_0);
+    SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure the timer:", timer_num);
     return false;
   }
 
@@ -106,7 +128,7 @@ bool _ledcAttachChannelAdvanced(uint8_t pin, int _channel, int _group, uint32_t 
   ledc_channel.speed_mode = group;
   ledc_channel.sleep_mode = LEDC_SLEEP_MODE_KEEP_ALIVE;
   ledc_channel.channel =  channel;
-  ledc_channel.timer_sel = LEDC_TIMER_0;
+  ledc_channel.timer_sel = timer;
   ledc_channel.intr_type = LEDC_INTR_DISABLE;
   ledc_channel.gpio_num = esp32_gpio_nr(pin);
   ledc_channel.duty = duty;
