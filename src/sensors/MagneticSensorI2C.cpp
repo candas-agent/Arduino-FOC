@@ -100,7 +100,7 @@ float MagneticSensorI2C::getSensorAngle(){
 * Read an angle from the angle register of the sensor
 * returns -1 if the read failed (eg i2c bus error)
 */
-int MagneticSensorI2C::getRawCount() {
+long MagneticSensorI2C::getRawCount() { // long: -1, or up to 65535, on all boards
   uint16_t readValue = 0;
   uint8_t readCount = 0;
   // notify the device that is aboout to be read

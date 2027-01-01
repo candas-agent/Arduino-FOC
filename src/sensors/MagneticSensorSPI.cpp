@@ -105,8 +105,8 @@ float MagneticSensorSPI::getSensorAngle(){
 }
 
 // function reading the raw counter of the magnetic sensor
-int MagneticSensorSPI::getRawCount(){
-	return (int)MagneticSensorSPI::read(angle_register);
+uint16_t MagneticSensorSPI::getRawCount(){
+	return MagneticSensorSPI::read(angle_register);
 }
 
 // SPI functions 

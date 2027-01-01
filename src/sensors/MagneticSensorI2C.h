@@ -70,7 +70,7 @@ class MagneticSensorI2C: public Sensor{
      * Function getting current angle register value
      * it uses angle_register variable
      */
-    int getRawCount();
+    long getRawCount();
     
     /* the two wire instance for this sensor */
     TwoWire* wire;
