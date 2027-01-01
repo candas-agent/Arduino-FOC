@@ -45,7 +45,7 @@ ADC_TypeDef* _findBestADCForRegularPin(int pin, ADC_HandleTypeDef adc_handles[])
 // Structure to hold ADC interrupt configuration per ADC instance
 struct Stm32AdcInterruptConfig {
   bool needs_downsample = 0;
-  TIM_TypeDef* timer = nullptr; // timer that starts the ADC, set when needs_downsample
+  uint8_t tim_downsample = 0;
   bool use_adc_interrupt = 0;
 };
 

@@ -525,7 +525,11 @@ uint32_t _initTimerInterruptDownsampling(Stm32CurrentSenseParams* cs_params, STM
       adc_interrupt_config.use_adc_interrupt = 1;
       // remember that this timer does not have the repetition counter - need to downasmple
       adc_interrupt_config.needs_downsample = 1;
-      adc_interrupt_config.timer = cs_params->timer_handle->Instance;
+
+      if(next_event_high_side) // Next event is high-side active
+        adc_interrupt_config.tim_downsample = 0; // skip the next interrupt (and every second one)
+      else // Next event is low-side active
+        adc_interrupt_config.tim_downsample = 1; // read the next one (and every second one after)
       
       return 1; // interrupt is needed
     }
@@ -539,9 +543,11 @@ uint8_t _handleInjectedConvCpltCallback(ADC_HandleTypeDef *AdcHandle, Stm32AdcIn
     return 0; // error: function not available
   #else
 
-    // if the timer hasn't a repetition counter the ADC starts twice per pwm period
-    // keep the readings made while the timer counts down: the low sides are on
-    if( adc_interrupt_config.needs_downsample && !(adc_interrupt_config.timer->CR1 & TIM_CR1_DIR)) return 1;
+    // if the timer han't repetition counter - downsample two times
+    if( adc_interrupt_config.needs_downsample && adc_interrupt_config.tim_downsample++ > 0) {
+      adc_interrupt_config.tim_downsample = 0;
+      return 1;
+    }
     
     adc_val[0]=HAL_ADCEx_InjectedGetValue(AdcHandle, ADC_INJECTED_RANK_1);
     adc_val[1]=HAL_ADCEx_InjectedGetValue(AdcHandle, ADC_INJECTED_RANK_2);
