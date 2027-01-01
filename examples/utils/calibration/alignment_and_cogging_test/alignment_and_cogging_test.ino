@@ -18,8 +18,12 @@ MagneticSensorI2C sensor = MagneticSensorI2C(0x36, 12, 0X0C, 4);
  */
 void testAlignmentAndCogging(int direction) {
 
-  motor.move(0);
-  _delay(200);
+  // go to the angle 0 and let the motor settle (after the first test it is two turns away)
+  for (int i = 0; i < 1000; i++) {
+    motor.move(0);
+    motor.loopFOC();
+    _delay(1);
+  }
 
   sensor.update();
   float initialAngle = sensor.getAngle();
@@ -39,6 +43,7 @@ void testAlignmentAndCogging(int direction) {
     float electricAngle = (float) shaftAngle * motor.pole_pairs;
     // move and wait
     motor.move(shaftAngle * PI / 180);
+    motor.loopFOC(); // sets the voltage
     _delay(5);
 
     // measure
@@ -116,6 +121,7 @@ void setup() {
 
   motor.voltage_limit = 0;
   motor.move(0);
+  motor.loopFOC(); // sets the voltage
   while (true) ; //do nothing;
 
 }

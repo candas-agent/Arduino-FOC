@@ -66,6 +66,7 @@ void setup() {
   motor.controller = MotionControlType::angle_openloop;
   motor.voltage_limit=pp_search_voltage;
   motor.move(0);
+  motor.loopFOC(); // sets the voltage
   _delay(1000);
   // read the encoder angle
   encoder.update(); 
@@ -77,6 +78,7 @@ void setup() {
   while(motor_angle <= pp_search_angle){
     motor_angle += 0.01f;
     motor.move(motor_angle);
+    motor.loopFOC(); // sets the voltage
     _delay(1);
   }
   _delay(1000);
@@ -86,6 +88,7 @@ void setup() {
   _delay(50);
   // turn off the motor
   motor.move(0);
+  motor.loopFOC(); // sets the voltage
   _delay(1000);
 
   // calculate the pole pair number
