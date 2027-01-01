@@ -139,6 +139,7 @@ int _adc_init(Stm32CurrentSenseParams* cs_params, const STM32DriverParams* drive
   uint8_t tim_num = 0;
   for (size_t i=0; i<6; i++) {
     TIM_HandleTypeDef *timer_to_check = driver_params->timers_handle[tim_num++];
+    if(timer_to_check == NP) break; // no more timers
     TIM_TypeDef *instance_to_check = timer_to_check->Instance;
 
     uint32_t trigger_flag = _timerToInjectedTRGO(timer_to_check);
