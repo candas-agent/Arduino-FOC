@@ -98,6 +98,7 @@ void loop() {
   // open loop velocity movement
   // using motor.voltage_limit
   motor->move();
+  motor->loopFOC(); // sets the voltage
 
   // user communication
   command->run();
