@@ -15,7 +15,8 @@ float received_angle = 0;
 
 // StepDirListener( step_pin, dir_pin, counter_to_value)
 StepDirListener step_dir = StepDirListener(4, 5, 2.0f*_PI/200.0); // receive the angle in radians
-void onStep() { step_dir.handle(); }
+// the software interrupt comes at both edges: count the rising one only
+void onStep() { if(digitalRead(step_dir.pin_step)) step_dir.handle(); }
 
 // If no available hadware interrupt pins use the software interrupt
 PciListenerImp listenStep(step_dir.pin_step, onStep);
