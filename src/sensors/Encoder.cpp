@@ -107,8 +107,8 @@ void Encoder::update() {
   long copy_pulse_counter = pulse_counter;
   interrupts();
   // TODO: numerical precision issue here if the pulse_counter overflows the angle will be lost
-  full_rotations = copy_pulse_counter / (int)cpr;
-  angle_prev = _2PI * ((copy_pulse_counter) % ((int)cpr)) / ((float)cpr);
+  full_rotations = copy_pulse_counter / (long)cpr;
+  angle_prev = _2PI * ((copy_pulse_counter) % ((long)cpr)) / ((float)cpr);
 }
 
 /*
