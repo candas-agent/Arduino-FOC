@@ -95,7 +95,7 @@ float MagneticSensorI2C::getSensorAngle(){
 /*
 * Read an angle from the angle register of the sensor
 */
-int MagneticSensorI2C::getRawCount() {
+uint16_t MagneticSensorI2C::getRawCount() {
   // read the angle register first MSB then LSB
 	byte readArray[2];
 	uint16_t readValue = 0;

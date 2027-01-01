@@ -73,7 +73,7 @@ class MagneticSensorSPI: public Sensor{
      * Function getting current angle register value
      * it uses angle_register variable
      */
-    int getRawCount();
+    uint16_t getRawCount();
     
     int bit_resolution; //!< the number of bites of angle data
     int command_parity_bit; //!< the bit where parity flag is stored in command
