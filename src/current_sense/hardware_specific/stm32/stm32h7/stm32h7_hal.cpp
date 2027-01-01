@@ -48,7 +48,7 @@ int _adc_init_regular(ADC_TypeDef* adc_instance)
 #endif
 
   hadc[adc_num].Instance = adc_instance;
-  hadc[adc_num].Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV2;
+  hadc[adc_num].Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
   hadc[adc_num].Init.Resolution = ADC_RESOLUTION_12B;
   hadc[adc_num].Init.ScanConvMode = ENABLE;
   hadc[adc_num].Init.ContinuousConvMode = DISABLE;
