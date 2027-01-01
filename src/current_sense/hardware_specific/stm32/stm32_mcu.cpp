@@ -6,7 +6,7 @@
 #include "stm32_mcu.h"
 
 #define _ADC_VOLTAGE 3.3f
-#define _ADC_RESOLUTION 1024.0f
+#define _ADC_RESOLUTION 4096.0f
 
 extern ADC_HandleTypeDef hadc[];
 
@@ -27,8 +27,9 @@ void* _configureADCInline(const void* driver_params, const int pinA,const int pi
 }
 
 // function reading an ADC value and returning the read voltage
-__attribute__((weak))  float _readADCVoltageInline(const int pinA, const void* cs_params){
-  uint32_t raw_adc = analogRead(pinA);
+float _readADCVoltageInline(const int pinA, const void* cs_params){
+  // not analogRead(): its number of bits can be changed by the program
+  uint32_t raw_adc = adc_read_value(analogInputToPinName(pinA), 12);
   return raw_adc * ((Stm32CurrentSenseParams*)cs_params)->adc_voltage_conv;
 }
 

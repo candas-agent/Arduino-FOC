@@ -18,20 +18,36 @@ HallSensor::HallSensor(int _hallA, int _hallB, int _hallC, int _pp){
 
   // extern pullup as default
   pullup = Pullup::USE_EXTERN;
+
+  // initialise the state variables - they would otherwise be indeterminate
+  // for sensors that do not live in the BSS section (heap/stack instances)
+  use_interrupt = false;
+  hall_state = 0;
+  electric_sector = 0;
+  electric_rotations = 0;
+  total_interrupts = 0;
+  pulse_diff = 0;
+  pulse_timestamp = _micros();
+  A_active = B_active = C_active = 0;
+  direction = Direction::UNKNOWN;
+  old_direction = Direction::UNKNOWN;
 }
 
 //  HallSensor interrupt callback functions
 // A channel
 void HallSensor::handleA() {
+  A_active= digitalRead(pinA);
   updateState();
 }
 // B channel
 void HallSensor::handleB() {
+  B_active = digitalRead(pinB);
   updateState();
 }
 
 // C channel
 void HallSensor::handleC() {
+  C_active = digitalRead(pinC);
   updateState();
 }
 
@@ -39,10 +55,6 @@ void HallSensor::handleC() {
  * Updates the state and sector following an interrupt
  */
 void HallSensor::updateState() {
-  // read the three pins each time: a missed interrupt is then corrected by the next one
-  A_active = digitalRead(pinA);
-  B_active = digitalRead(pinB);
-  C_active = digitalRead(pinC);
   int8_t new_hall_state = C_active + (B_active << 1) + (A_active << 2);
 
   // glitch avoidance #1 - sometimes we get an interrupt but pins haven't changed
@@ -99,6 +111,9 @@ void HallSensor::update() {
   if (use_interrupt){
     noInterrupts();
   }else{
+    A_active = digitalRead(pinA);
+    B_active = digitalRead(pinB);
+    C_active = digitalRead(pinC);
     updateState();
   }
 
@@ -154,8 +169,15 @@ void HallSensor::init(){
     pinMode(pinC, INPUT);
   }
 
-    // init hall_state
-  updateState();
+  // adopt the current hall state as the starting point instead of calling
+  // updateState(): that would compare the measured sector with the zeroed
+  // one and count a spurious +-1 electric rotation for 2 of the 6 power-up
+  // positions, offsetting the angle and the full-rotation counter
+  A_active = digitalRead(pinA);
+  B_active = digitalRead(pinB);
+  C_active = digitalRead(pinC);
+  hall_state = C_active + (B_active << 1) + (A_active << 2);
+  electric_sector = ELECTRIC_SECTORS[hall_state];
 
   pulse_timestamp = _micros();
 
