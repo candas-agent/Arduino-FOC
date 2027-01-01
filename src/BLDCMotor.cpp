@@ -159,6 +159,7 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
   switch (foc_modulation)
   {
     case FOCModulationType::Trapezoid_120 :
+      phase_floating = true;
       // see https://www.youtube.com/watch?v=InzXA7mWBWE Slide 5
       // determine the sector
       sector = 6 * (_normalizeAngle(angle_el + _PI_6 ) / _2PI); // adding PI/6 to align with other modes
@@ -197,6 +198,7 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
     break;
 
     case FOCModulationType::Trapezoid_150 :
+      phase_floating = true;
       // see https://www.youtube.com/watch?v=InzXA7mWBWE Slide 8
       // determine the sector
       sector = 12 * (_normalizeAngle(angle_el + _PI_6 * 0.5f ) / _2PI); // adding PI/12 to align with other modes
@@ -243,7 +245,10 @@ void BLDCMotor::setPhaseVoltage(float Uq, float Ud, float angle_el) {
     case FOCModulationType::SpaceVectorPWM :
 
         // a trapezoidal modulation used before may have left a phase off
-        if(enabled) driver->setPhaseState(PhaseState::PHASE_ON, PhaseState::PHASE_ON, PhaseState::PHASE_ON);
+        if(phase_floating && enabled){
+          driver->setPhaseState(PhaseState::PHASE_ON, PhaseState::PHASE_ON, PhaseState::PHASE_ON);
+          phase_floating = false;
+        }
 
         // Sinusoidal PWM modulation
         // Inverse Park + Clarke transformation
