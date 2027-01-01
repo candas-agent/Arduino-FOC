@@ -639,8 +639,8 @@ void FOCMotor::loopFOC() {
       if(!current_sense) return;
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
-      // read overall current magnitude
-      current.q = current_sense->getDCCurrent(electrical_angle);
+      // read the q current (the signed magnitude jumps by 2|id| each time iq changes sign)
+      current.q = current_sense->getFOCCurrents(electrical_angle).q;
       // filter the value values
       current.q = LPF_current_q(current.q);
       // calculate the phase voltage
