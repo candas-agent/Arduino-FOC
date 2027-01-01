@@ -279,6 +279,10 @@ void Commander::motor(FOCMotor* motor, char* user_command) {
           break;
         case SCMD_SENS_VEL_DT:
           printVerbose(F("vel dt: "));
+          if(!motor->sensor){
+            println(0);
+            break;
+          }
           if(!GET) motor->sensor->min_elapsed_time = value;
           println(motor->sensor->min_elapsed_time);
           break;
