@@ -514,7 +514,8 @@ void FOCMotor::updateMotionControlType(MotionControlType new_motion_controller) 
   case MotionControlType::angle_openloop:
     if(controller == MotionControlType::angle || controller == MotionControlType::angle_nocascade) break;
     // if the previous controller was not angle control
-    // set target to current angle
+    // set target to current angle, the one of the sensor when the sensor is used from now on
+    if(new_motion_controller != MotionControlType::angle_openloop) shaft_angle = shaftAngle();
     target = shaft_angle;
     break;
   case MotionControlType::velocity:
