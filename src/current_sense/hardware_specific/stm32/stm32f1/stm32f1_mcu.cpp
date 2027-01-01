@@ -64,6 +64,18 @@ void* _driverSyncLowSide(void* _driver_params, void* _cs_params){
   }
   
   // set the trigger output event
+#if defined(TIM8) && defined(ADC_EXTERNALTRIGINJECCONV_T8_CC4)
+  if(cs_params->timer_handle->Instance == TIM8){
+    // connect the channel 4 of the timer 8 to the ADC1 and ADC2 (always connected to the ADC3)
+    __HAL_RCC_AFIO_CLK_ENABLE();
+    if(cs_params->adc_handle->Instance == ADC1) __HAL_AFIO_REMAP_ADC1_ETRGINJ_ENABLE();
+    if(cs_params->adc_handle->Instance == ADC2) __HAL_AFIO_REMAP_ADC2_ETRGINJ_ENABLE();
+    // start the ADC once per pwm period, when the counter reaches its top (low-sides on)
+    LL_TIM_OC_SetMode(TIM8, LL_TIM_CHANNEL_CH4, LL_TIM_OCMODE_PWM2);
+    LL_TIM_OC_SetCompareCH4(TIM8, LL_TIM_GetAutoReload(TIM8) - 1);
+    LL_TIM_CC_EnableChannel(TIM8, LL_TIM_CHANNEL_CH4);
+  }else
+#endif
   LL_TIM_SetTriggerOutput(cs_params->timer_handle->Instance, LL_TIM_TRGO_UPDATE);
 
   // Start the adc calibration

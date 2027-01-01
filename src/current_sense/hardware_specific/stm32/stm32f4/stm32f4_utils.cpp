@@ -19,6 +19,11 @@ uint32_t _timerToInjectedTRGO(TIM_HandleTypeDef* timer){
   else if(timer->Instance == TIM5) 
     return ADC_EXTERNALTRIGINJECCONV_T5_TRGO;
 #endif
+#if defined(TIM8) && defined(ADC_EXTERNALTRIGINJECCONV_T8_CC4) // if defined timer 8
+  // the TRGO of timer 8 cannot start the injected channels, its channel 4 can (if no pwm pin uses it)
+  else if(timer->Instance == TIM8 && !LL_TIM_CC_IsEnabledChannel(TIM8, LL_TIM_CHANNEL_CH4))
+    return ADC_EXTERNALTRIGINJECCONV_T8_CC4;
+#endif
   else
     return _TRGO_NOT_AVAILABLE;
 }

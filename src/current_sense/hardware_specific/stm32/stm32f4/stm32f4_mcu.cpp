@@ -64,6 +64,14 @@ void* _driverSyncLowSide(void* _driver_params, void* _cs_params){
   }
 
   // set the trigger output event
+#if defined(TIM8) && defined(ADC_EXTERNALTRIGINJECCONV_T8_CC4)
+  if(cs_params->timer_handle->Instance == TIM8){
+    // start the ADC once per pwm period, when the counter reaches its top (low-sides on)
+    LL_TIM_OC_SetMode(TIM8, LL_TIM_CHANNEL_CH4, LL_TIM_OCMODE_PWM2);
+    LL_TIM_OC_SetCompareCH4(TIM8, LL_TIM_GetAutoReload(TIM8) - 1);
+    LL_TIM_CC_EnableChannel(TIM8, LL_TIM_CHANNEL_CH4);
+  }else
+#endif
   LL_TIM_SetTriggerOutput(cs_params->timer_handle->Instance, LL_TIM_TRGO_UPDATE);
 
   // start the adc
