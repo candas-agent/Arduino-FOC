@@ -51,11 +51,13 @@ int _stm32_scoreCombination(int numPins, PinMap* pinTimers[]) {
     }
     if (!found) score++;
   }
+#ifdef IS_TIM_REPETITION_COUNTER_INSTANCE // not on the small ones (L0, L1)
   if (numPins < 6) {
     // same number of timers: prefer the ones with a repetition counter (TIM1, TIM8...), better for low-side current sensing
     score *= 2;
     if (!IS_TIM_REPETITION_COUNTER_INSTANCE((TIM_TypeDef*)pinTimers[0]->peripheral)) score++;
   }
+#endif
   if (numPins==6) {
     // check for inverted channels - best: 1 timer, 3 channels, 3 matching inverted channels
     //                                     >1 timer, 3 channels, 3 matching inverted channels
