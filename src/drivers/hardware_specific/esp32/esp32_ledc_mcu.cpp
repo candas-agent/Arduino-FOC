@@ -401,7 +401,10 @@ void IRAM_ATTR _setPwmPairDutyCycle( void* params, int ind_h, int ind_l, float v
     _writeDutyCycle(pwm_h, params, ind_h);
   }
   if((ps == PhaseState::PHASE_OFF) || (ps == PhaseState::PHASE_HI)){
-    _writeDutyCycle(0, params, ind_l);
+    // inverted output: all the steps of the period for a low side always off
+    ESP32LEDCDriverParams* p = (ESP32LEDCDriverParams*)params;
+    ledc_set_duty_with_hpoint(p->groups[ind_l], p->channels[ind_l], _PWM_RES + 1, 0);
+    ledc_update_duty(p->groups[ind_l], p->channels[ind_l]);
   }else{
     _writeDutyCycle(pwm_l, params, ind_l);
   }
