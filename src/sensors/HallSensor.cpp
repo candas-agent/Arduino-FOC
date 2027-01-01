@@ -132,8 +132,8 @@ float HallSensor::getVelocity(){
   long last_pulse_diff = pulse_diff;
   interrupts();
   long since_edge = (long)(_micros() - last_pulse_timestamp);
-  // no sector time yet (start, or direction just changed), or standstill: nothing for 10 times the last sector
-  if (last_pulse_diff == 0 || since_edge < 0 || since_edge > last_pulse_diff*10) return 0;
+  // no sector time yet (start, or direction just changed), or standstill: nothing for twice the last sector
+  if (last_pulse_diff == 0 || since_edge < 0 || since_edge > last_pulse_diff*2) return 0;
 
   // no edge for longer than the last sector: the rotor is now slower, the velocity decays until the next edge
   long dt = (since_edge > last_pulse_diff) ? since_edge : last_pulse_diff;
