@@ -20,10 +20,10 @@ void setup() {
   // monitoring port
   Serial.begin(115200);
 
-  // configure i2C
-  Wire.setClock(400000);
   // initialise magnetic sensor hardware
   sensor.init();
+  // configure i2C, after init() which sets the default clock
+  Wire.setClock(400000);
 
   Serial.println("Sensor ready");
   _delay(1000);
