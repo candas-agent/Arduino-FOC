@@ -12,7 +12,7 @@
 #define _sqrt(a) (_sqrtApprox(a))
 #define _isset(a) ( (a) != (NOT_SET) )
 #define _UNUSED(v) (void) (v)
-#define _powtwo(x) (1 << (x))
+#define _powtwo(x) (1L << (x))
 
 #define _swap(a, b) { auto temp = a; a = b; b = temp; }
 
