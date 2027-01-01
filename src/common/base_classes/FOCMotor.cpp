@@ -836,6 +836,11 @@ int  FOCMotor::initFOC() {
   }
 
   if(exit_flag){
+    // start without the integrals from before the alignment
+    PID_velocity.reset();
+    P_angle.reset();
+    PID_current_q.reset();
+    PID_current_d.reset();
     SIMPLEFOC_MOTOR_DEBUG("Ready.");
     motor_status = FOCMotorStatus::motor_ready;
   }else{
