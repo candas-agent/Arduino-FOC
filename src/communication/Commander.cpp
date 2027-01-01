@@ -294,6 +294,11 @@ void Commander::motor(FOCMotor* motor, char* user_command) {
           motor->zero_electric_angle = NOT_SET; // reset zero electric angle
           motor->target = 0; // reset target
           motor->initFOC();
+          // start again without the integrals of before
+          motor->PID_velocity.reset();
+          motor->P_angle.reset();
+          motor->PID_current_q.reset();
+          motor->PID_current_d.reset();
           println(F("done"));
           break;
         case SCMD_MEAS_PARAMS:
