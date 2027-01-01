@@ -87,8 +87,8 @@ void* _driverSyncLowSide(void* _driver_params, void* _cs_params){
     #ifdef ADC2  // if defined ADC2
       else if(cs_params->adc_handle->Instance == ADC2) {
       // enable interrupt
-      HAL_NVIC_SetPriority(ADC3_IRQn, 0, 0);
-      HAL_NVIC_EnableIRQ(ADC3_IRQn);
+      HAL_NVIC_SetPriority(ADC_IRQn, 0, 0);
+      HAL_NVIC_EnableIRQ(ADC_IRQn);
       }
     #endif
     #ifdef ADC3  // if defined ADC3
