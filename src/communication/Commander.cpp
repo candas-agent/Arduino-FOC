@@ -31,8 +31,7 @@ void Commander::run(Stream& serial, char eol){
   com_port = &serial;
 
   // a string to hold incoming data
-  // only what is already there: more can come in while the answers are sent, and the motor control waits
-  for (int n = serial.available(); n > 0; n--) {
+  while (serial.available()) {
     // get the new byte:
     int ch = serial.read();
     received_chars[rec_cnt++] = (char)ch;
