@@ -108,7 +108,7 @@ int _adc_init_regular(ADC_TypeDef* adc_instance)
   hadc[adc_num].Init.DataAlign = ADC_DATAALIGN_RIGHT;
   hadc[adc_num].Init.NbrOfConversion = 1;
   hadc[adc_num].Init.DMAContinuousRequests = DISABLE;
-  hadc[adc_num].Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+  hadc[adc_num].Init.EOCSelection = ADC_EOC_SEQ_CONV; // one interrupt once all the currents are converted, not one for each
   hadc[adc_num].Init.Overrun = ADC_OVR_DATA_PRESERVED;
   if ( HAL_ADC_Init(&hadc[adc_num]) != HAL_OK){
 #ifdef SIMPLEFOC_STM32_DEBUG
