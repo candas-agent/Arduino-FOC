@@ -154,7 +154,6 @@ void* _configure1PWM(long pwm_frequency, const int pinA) {
  SIMPLEFOC_DEBUG("EP32-DRV: 1PWM setup in group: ", (group));
 
   // configure the channel
-  group_channels_used[group] += 1;
   if(!_ledcAttachChannelAdvanced(pinA, group_channels_used[group], group, pwm_frequency, _PWM_RES_BIT, false)){
     SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure pin:",  pinA);
     return SIMPLEFOC_DRIVER_INIT_FAILED;
@@ -166,6 +165,7 @@ void* _configure1PWM(long pwm_frequency, const int pinA) {
     .groups = { (ledc_mode_t)group },
     .pwm_frequency = pwm_frequency
   };
+  group_channels_used[group]++;
   SIMPLEFOC_DEBUG("EP32-DRV: 1PWM setup successful in group: ", (group));
   return params;
 }
@@ -199,7 +199,6 @@ void* _configure2PWM(long pwm_frequency, const int pinA, const int pinB) {
 
   int pins[2] = {pinA, pinB};
   for(int i = 0; i < 2; i++){
-    group_channels_used[group]++;
     if(!_ledcAttachChannelAdvanced(pins[i], group_channels_used[group], group, pwm_frequency, _PWM_RES_BIT, false)){
       SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure pin:",  pins[i]);
       return SIMPLEFOC_DRIVER_INIT_FAILED;
@@ -207,6 +206,7 @@ void* _configure2PWM(long pwm_frequency, const int pinA, const int pinB) {
 
     params->channels[i] = static_cast<ledc_channel_t>(group_channels_used[group]);
     params->groups[i] = (ledc_mode_t)group;
+    group_channels_used[group]++;
   }
   SIMPLEFOC_DEBUG("EP32-DRV: 2PWM setup successful in group: ", (group));
   return params;
@@ -290,12 +290,12 @@ void* _configure4PWM(long pwm_frequency,const int pinA, const int pinB, const in
 
   int pins[4] = {pinA, pinB, pinC, pinD};
   for(int i = 0; i < 4; i++){
-    group_channels_used[params->groups[i]]++;
     if(!_ledcAttachChannelAdvanced(pins[i], group_channels_used[params->groups[i]], params->groups[i], pwm_frequency, _PWM_RES_BIT, false)){
       SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure pin:",  pins[i]);
       return SIMPLEFOC_DRIVER_INIT_FAILED;
     }
     params->channels[i] = static_cast<ledc_channel_t>(group_channels_used[params->groups[i]]);
+    group_channels_used[params->groups[i]]++;
   }
   SIMPLEFOC_DEBUG("EP32-DRV: 4PWM setup successful!");
   return params;
@@ -366,7 +366,6 @@ void* _configure6PWM(long pwm_frequency, float dead_zone, const int pinA_h, cons
   };
 
   for(int i = 0; i < 3; i++){
-    group_channels_used[group]++;
     if(!_ledcAttachChannelAdvanced(pin_pairs[i][0], group_channels_used[group], group, pwm_frequency, _PWM_RES_BIT, high_side_invert)){
       SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure pin:",  pin_pairs[i][0]);
       return SIMPLEFOC_DRIVER_INIT_FAILED;
@@ -374,8 +373,8 @@ void* _configure6PWM(long pwm_frequency, float dead_zone, const int pinA_h, cons
 
     params->channels[2*i] = static_cast<ledc_channel_t>(group_channels_used[group]);
     params->groups[2*i] = (ledc_mode_t)group;
-
     group_channels_used[group]++;
+
     if(!_ledcAttachChannelAdvanced(pin_pairs[i][1], group_channels_used[group], group, pwm_frequency, _PWM_RES_BIT, low_side_invert)){
       SIMPLEFOC_DEBUG("EP32-DRV: ERROR - Failed to configure pin:",  pin_pairs[i][0]);
       return SIMPLEFOC_DRIVER_INIT_FAILED;
@@ -383,6 +382,7 @@ void* _configure6PWM(long pwm_frequency, float dead_zone, const int pinA_h, cons
 
     params->channels[2*i+1] = static_cast<ledc_channel_t>(group_channels_used[group]);
     params->groups[2*i+1] = (ledc_mode_t)group;
+    group_channels_used[group]++;
   }
 
   SIMPLEFOC_DEBUG("EP32-DRV: 6PWM setup successful in group: ", (group));
