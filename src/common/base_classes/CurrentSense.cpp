@@ -204,6 +204,9 @@ int CurrentSense::alignBLDCDriver(float voltage, BLDCDriver* bldc_driver, bool m
     float zero = 0;
     if(modulation_centered) zero = driver->voltage_limit/2.0f;
 
+    // the sensor alignment with a trapezoidal modulation may have left a phase off
+    bldc_driver->setPhaseState(PhaseState::PHASE_ON, PhaseState::PHASE_ON, PhaseState::PHASE_ON);
+
     // set phase A active and phases B and C down
     // 300 ms of ramping
     for(int i=0; i < 100; i++){

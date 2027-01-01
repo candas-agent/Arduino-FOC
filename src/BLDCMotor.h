@@ -78,6 +78,9 @@ class BLDCMotor: public FOCMotor
     }
     
 
+  private:
+    bool phase_floating = false; //!< a trapezoidal modulation may have left a phase off
+
 };
 
 
