@@ -92,7 +92,7 @@ class HallSensor: public Sensor{
     // function pointer for on sector change call back
     void (*onSectorChange)(int sector) = nullptr;
 
-    volatile unsigned long pulse_diff;
+    volatile long pulse_diff;
     
 };
 

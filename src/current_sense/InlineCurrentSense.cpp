@@ -47,6 +47,8 @@ int InlineCurrentSense::init(){
     // set the center pwm (0 voltage vector)
     if(driver_type==DriverType::BLDC)
         static_cast<BLDCDriver*>(driver)->setPwm(driver->voltage_limit/2, driver->voltage_limit/2, driver->voltage_limit/2);
+    // find which phases are measured
+    phases = measuredPhases(pinA, pinB, pinC);
     // calibrate zero offsets
     calibrateOffsets();
     // set zero voltage to all phases
