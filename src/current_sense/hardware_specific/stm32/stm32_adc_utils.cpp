@@ -520,7 +520,7 @@ uint32_t _initTimerInterruptDownsampling(Stm32CurrentSenseParams* cs_params, STM
     }
     return 0; // no interrupt is needed, the timer will handle the downsampling
   }else{
-    if(!adc_interrupt_config.use_adc_interrupt){
+    if(!adc_interrupt_config.needs_downsample){
       // If the timer has no repetition counter, it needs to use the interrupt to downsample for low side sensing
       adc_interrupt_config.use_adc_interrupt = 1;
       // remember that this timer does not have the repetition counter - need to downasmple
