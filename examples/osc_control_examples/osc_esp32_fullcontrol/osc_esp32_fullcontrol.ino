@@ -131,8 +131,6 @@ void setup() {
 
     Serial.println("Initializing motors.");
 
-    Wire.setClock(400000);
-
 	sensor1.init();
 	motor1.linkSensor(&sensor1);
 	driver1.voltage_power_supply = POWER_SUPPLY;
@@ -151,6 +149,8 @@ void setup() {
 	motor1.initFOC();
 
 	sensor2.init();
+	// after init() which sets the default clock
+	Wire.setClock(400000);
 	motor2.linkSensor(&sensor2);
 	driver2.voltage_power_supply = POWER_SUPPLY;
 	driver2.init();
