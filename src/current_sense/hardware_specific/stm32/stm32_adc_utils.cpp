@@ -643,6 +643,13 @@ float _readRegularADCVoltage(const int pin){
   }
   
 
+  // analogRead() of the Arduino core switches the ADC off when it is done: set it up again
+  if(!LL_ADC_IsEnabled(hadc[adc_index].Instance)){
+    ADC_TypeDef* adc_instance = hadc[adc_index].Instance;
+    hadc[adc_index] = {};
+    if(_adc_init_regular(adc_instance) != 0) return -1.0f;
+  }
+
   ADC_ChannelConfTypeDef sConfig = {0};
   sConfig.Channel = last_channel[adc_index];
   // the shortes possible sampling time 
