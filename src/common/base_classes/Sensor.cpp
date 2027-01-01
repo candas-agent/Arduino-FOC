@@ -9,6 +9,10 @@ void Sensor::update() {
     if (val<0) // sensor angles are strictly non-negative. Negative values are used to signal errors.
         return; // TODO signal error, e.g. via a flag and counter
     angle_prev_ts = _micros();
+    if (angle_prev<0 || vel_angle_prev<0) { // a reading of init() failed: start from this one
+        angle_prev = vel_angle_prev = val;
+        vel_angle_prev_ts = angle_prev_ts;
+    }
     float d_angle = val - angle_prev;
     // if overflow happened track it as full rotation
     if(abs(d_angle) > (0.8f*_2PI) ) full_rotations += ( d_angle > 0 ) ? -1 : 1; 
