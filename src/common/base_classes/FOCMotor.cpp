@@ -605,8 +605,7 @@ void FOCMotor::loopFOC() {
   if(!enabled) return;
 
   // if open-loop do nothing
-  bool openloop = controller==MotionControlType::angle_openloop || controller==MotionControlType::velocity_openloop;
-  if( openloop ) 
+  if( controller==MotionControlType::angle_openloop || controller==MotionControlType::velocity_openloop ) 
     // calculate the open loop electirical angle
     electrical_angle = _electricalAngle((shaft_angle), pole_pairs);
   else
@@ -621,12 +620,11 @@ void FOCMotor::loopFOC() {
       voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::estimated_current:
-      if(! _isset(phase_resistance)) return; 
+      if(! _isset(phase_resistance)) { voltage.q = 0; voltage.d = 0; break; } // no resistance: 0 V instead of the last PWM
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit)  + feed_forward_current.q; // desired current is the setpoint
       // calculate the back-emf voltage if KV_rating available U_bemf = vel*(1/KV)
-      // (open loop: the current is set positive in both directions, so the back-emf magnitude adds to it)
-      if (_isset(KV_rating)) voltage_bemf = estimateBEMF(openloop ? fabs(shaft_velocity) : shaft_velocity);
+      if (_isset(KV_rating)) voltage_bemf = estimateBEMF(shaft_velocity);
       // filter the value values
       current.q = LPF_current_q(current_sp);
       // calculate the phase voltage
@@ -638,7 +636,7 @@ void FOCMotor::loopFOC() {
       else voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::dc_current:
-      if(!current_sense) return;
+      if(!current_sense) { voltage.q = 0; voltage.d = 0; break; } // no current sense: 0 V instead of the last PWM
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read overall current magnitude
@@ -652,7 +650,7 @@ void FOCMotor::loopFOC() {
       else voltage.d = feed_forward_voltage.d;
       break;
     case TorqueControlType::foc_current:
-      if(!current_sense) return;
+      if(!current_sense) { voltage.q = 0; voltage.d = 0; break; } // no current sense: 0 V instead of the last PWM
       // constrain current setpoint
       current_sp = _constrain(current_sp, -current_limit, current_limit) + feed_forward_current.q;
       // read dq currents
