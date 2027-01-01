@@ -16,11 +16,12 @@ void setup() {
   Serial.begin(115200);
   _delay(750);
 
-  Wire.setClock(400000);
-  Wire1.setClock(400000);
-
   sensor0.init();
   sensor1.init(&Wire1);
+
+  // after init() which sets the default clock
+  Wire.setClock(400000);
+  Wire1.setClock(400000);
 }
 
 void loop() {
