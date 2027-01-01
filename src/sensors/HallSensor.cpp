@@ -18,19 +18,6 @@ HallSensor::HallSensor(int _hallA, int _hallB, int _hallC, int _pp){
 
   // extern pullup as default
   pullup = Pullup::USE_EXTERN;
-
-  // initialise the state variables - they would otherwise be indeterminate
-  // for sensors that do not live in the BSS section (heap/stack instances)
-  use_interrupt = false;
-  hall_state = 0;
-  electric_sector = 0;
-  electric_rotations = 0;
-  total_interrupts = 0;
-  pulse_diff = 0;
-  pulse_timestamp = _micros();
-  A_active = B_active = C_active = 0;
-  direction = Direction::UNKNOWN;
-  old_direction = Direction::UNKNOWN;
 }
 
 //  HallSensor interrupt callback functions
@@ -141,10 +128,19 @@ float HallSensor::getSensorAngle() {
 */
 float HallSensor::getVelocity(){
   noInterrupts();
-  long last_pulse_timestamp = pulse_timestamp;
-  long last_pulse_diff = pulse_diff;
+  unsigned long last_pulse_timestamp = pulse_timestamp;
+  unsigned long last_pulse_diff = pulse_diff;
   interrupts();
-  if (last_pulse_diff == 0 || ((long)(_micros() - last_pulse_timestamp) > last_pulse_diff*2) ) { // last velocity isn't accurate if too old
+  if (last_pulse_diff == 0) {
+    return 0;
+  } else if ((_micros() - last_pulse_timestamp) > last_pulse_diff*2) {
+    // Last velocity isn't accurate if too old.
+    // Reset to avoid the diff being used again when the time wraps.
+    noInterrupts();
+    if (pulse_diff == last_pulse_diff) {
+        pulse_diff = 0;
+    }
+    interrupts();
     return 0;
   } else {
     return direction * (_2PI / (float)cpr) / (last_pulse_diff / 1000000.0f);
@@ -169,15 +165,11 @@ void HallSensor::init(){
     pinMode(pinC, INPUT);
   }
 
-  // adopt the current hall state as the starting point instead of calling
-  // updateState(): that would compare the measured sector with the zeroed
-  // one and count a spurious +-1 electric rotation for 2 of the 6 power-up
-  // positions, offsetting the angle and the full-rotation counter
+    // init hall_state
   A_active = digitalRead(pinA);
   B_active = digitalRead(pinB);
   C_active = digitalRead(pinC);
-  hall_state = C_active + (B_active << 1) + (A_active << 2);
-  electric_sector = ELECTRIC_SECTORS[hall_state];
+  updateState();
 
   pulse_timestamp = _micros();
 

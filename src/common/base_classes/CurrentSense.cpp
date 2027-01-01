@@ -18,7 +18,7 @@ float CurrentSense::getDCCurrent(float motor_electrical_angle){
     // if motor angle provided function returns signed value of the current
     // determine the sign of the current
     // sign(atan2(current.q, current.d)) is the same as c.q > 0 ? 1 : -1  
-    if(motor_electrical_angle) {
+    if(_isset(motor_electrical_angle)) {
         float ct;
         float st;
         _sincos(motor_electrical_angle, &st, &ct);
