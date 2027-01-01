@@ -68,7 +68,7 @@ int _adc_init_regular(ADC_TypeDef* adc_instance)
 #endif
   hadc[adc_num].Init.NbrOfConversion = 1;
   hadc[adc_num].Init.NbrOfDiscConversion = 0;
-  hadc[adc_num].Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+  hadc[adc_num].Init.EOCSelection = ADC_EOC_SEQ_CONV; // one interrupt once all the currents are converted, not one for each
 
   hadc[adc_num].Init.LowPowerAutoWait = DISABLE;
 
