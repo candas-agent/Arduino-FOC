@@ -16,15 +16,16 @@ void setup() {
   Serial.begin(115200);
   _delay(750);
 
-  Wire.setClock(400000);
-  Wire1.setClock(400000);
-
   // Normally SimpleFOC will call begin for i2c but with esp32 begin() is the only way to set pins!
   // It seems safe to call begin multiple times
   Wire1.begin(19, 23, (uint32_t)400000);
 
   sensor0.init();
   sensor1.init(&Wire1);
+
+  // after init() which sets the default clock
+  Wire.setClock(400000);
+  Wire1.setClock(400000);
 }
 
 void loop() {
