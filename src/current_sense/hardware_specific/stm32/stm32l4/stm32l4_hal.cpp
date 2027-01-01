@@ -134,12 +134,15 @@ int _adc_init(Stm32CurrentSenseParams* cs_params, const STM32DriverParams* drive
  /**Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion) 
   */
   auto adc_instance = _findBestADCForInjectedPins(3, cs_params->pins, hadc);
-  int adc_num = _adcToIndex(adc_instance);
-  if (hadc[adc_num].Instance != NP) {
-    SIMPLEFOC_DEBUG("STM32-CS: ERR: ADC already in use: ADC", adc_num + 1);
-    return -1;
+  if(adc_instance == NP){
+#ifdef SIMPLEFOC_STM32_DEBUG
+    SIMPLEFOC_DEBUG("STM32-CS: ERR: No ADCs available!");
+#endif
+    return -1; // error not a valid ADC instance
   }
-  if(_adc_init_regular(adc_instance) != 0){
+  int adc_num = _adcToIndex(adc_instance);
+  // already set up if another pin was read before
+  if(hadc[adc_num].Instance == NP && _adc_init_regular(adc_instance) != 0){
     return -1;
   }
   
