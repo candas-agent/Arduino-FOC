@@ -195,6 +195,13 @@ bool IRAM_ATTR adcInit(uint8_t pin){
     uint8_t adc_num = (channel >= SOC_ADC_MAX_CHANNEL_NUM) ? 2 : 1;
     uint8_t adc_channel = (adc_num == 2) ? (channel - SOC_ADC_MAX_CHANNEL_NUM) : channel;
 
+#if CONFIG_IDF_TARGET_ESP32C3 // its ADC2 (GPIO5) is not supported by Espressif, analogRead() always gives 0
+    if(adc_num == 2){
+        SIMPLEFOC_ESP32_CS_DEBUG("ERROR: ADC2 can't be used on the ESP32-C3, pin: "+String(pin));
+        return false;
+    }
+#endif
+
     SIMPLEFOC_ESP32_CS_DEBUG("Configuring ADC"+String(adc_num)+" channel "+String(adc_channel));
 
     if(! initialized){
